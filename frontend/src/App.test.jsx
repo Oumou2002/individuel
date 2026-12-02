@@ -25,6 +25,7 @@ function server(initial = empty) {
   request.mockImplementation(async (path, options = {}) => {
     if (path === '/api/products') return [product]
     if (path === '/api/cart') return current
+    if (path === '/api/orders') return []
     if (path === '/api/cart/1') {
       if (options.method === 'DELETE') current = empty
       else {
@@ -41,6 +42,7 @@ beforeEach(() => {
   vi.resetAllMocks()
   session()
   server()
+  auth.tokenParsed = undefined
   auth.login.mockResolvedValue(undefined)
   auth.logout.mockResolvedValue(undefined)
 })
@@ -114,5 +116,69 @@ describe('catalogue et panier', () => {
     render(<App />)
     fireEvent.click(await screen.findByRole('button', { name: 'Déconnexion' }))
     expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'Déconnexion refusée')
+  })
+})
+
+describe('commandes', () => {
+  const order = { id: 7, created_at: '2026-12-02T10:00:00Z', status: 'confirmed', total: 19.9, items: [item] }
+  it('filters catalogue by search', async () => {
+    render(<App />)
+    await screen.findByRole('button', { name: 'Ajouter' })
+    fireEvent.change(screen.getByLabelText('Rechercher un produit'), { target: { value: 'absent' } })
+    expect(screen.getByText('Aucun produit correspondant.')).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Rechercher un produit'), { target: { value: 'figurine' } })
+    expect(screen.getByRole('button', { name: 'Ajouter' })).toBeTruthy()
+  })
+  it('checks out and refreshes the order history and catalogue', async () => {
+    let checkedOut = false
+    request.mockImplementation(async (path, options = {}) => {
+      if (path === '/api/products') return [{ ...product, stock: checkedOut ? 2 : 3 }]
+      if (path === '/api/cart') return cart
+      if (path === '/api/orders' && options.method === 'POST') { checkedOut = true; return order }
+      if (path === '/api/orders') return checkedOut ? [order] : []
+      throw new Error('unexpected')
+    })
+    render(<App />)
+    await screen.findByText('Total indicatif : 19.90 €')
+    fireEvent.click(screen.getByRole('button', { name: 'Valider la commande (simulation)' }))
+    await screen.findByText('Commande n°7 confirmée (simulation).')
+    expect(await screen.findByText('Commande n°7')).toBeTruthy()
+    expect(screen.getByText('Votre panier est vide.')).toBeTruthy()
+    expect(request).toHaveBeenCalledWith('/api/orders', { method: 'POST' }, true)
+    fireEvent.click(screen.getByRole('button', { name: 'Actualiser mes commandes' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Actualiser mes commandes' }).disabled).toBe(false))
+    request.mockRejectedValueOnce(new Error('Historique indisponible'))
+    fireEvent.click(screen.getByRole('button', { name: 'Actualiser mes commandes' }))
+    expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'Historique indisponible')
+  })
+  it('keeps the cart if checkout is refused', async () => {
+    server(cart)
+    render(<App />)
+    await screen.findByText('Total indicatif : 19.90 €')
+    request.mockRejectedValueOnce(new Error('Stock insuffisant'))
+    fireEvent.click(screen.getByRole('button', { name: 'Valider la commande (simulation)' }))
+    expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'Stock insuffisant')
+    expect(screen.getByText('Total indicatif : 19.90 €')).toBeTruthy()
+  })
+  it('lets a manager advance statuses and refresh both lists', async () => {
+    auth.tokenParsed = { realm_access: { roles: ['order-manager'] } }
+    let status = 'confirmed'
+    request.mockImplementation(async (path, options = {}) => {
+      if (path === '/api/products') return [product]
+      if (path === '/api/cart') return empty
+      if (path === '/api/orders') return []
+      if (path === '/api/orders/admin') return [{ ...order, status }]
+      if (path === '/api/orders/admin/7') { status = JSON.parse(options.body).status; return null }
+      throw new Error('unexpected')
+    })
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Passer à : En préparation' }))
+    expect(await screen.findByRole('button', { name: 'Passer à : Expédiée' })).toBeTruthy()
+    expect(request).toHaveBeenCalledWith('/api/orders/admin/7', { method: 'PATCH', body: '{"status":"preparing"}' }, true)
+    fireEvent.click(screen.getByRole('button', { name: 'Actualiser la gestion' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Actualiser la gestion' }).disabled).toBe(false))
+    request.mockRejectedValueOnce(new Error('Transition interdite'))
+    fireEvent.click(screen.getByRole('button', { name: 'Passer à : Expédiée' }))
+    expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'Transition interdite')
   })
 })

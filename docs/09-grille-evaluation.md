@@ -4,7 +4,7 @@ Transcription synthétique des trois photos de la grille, 11 critères. Les poin
 |---|---:|---|---|
 | Protocole d'expérimentation en bac à sable | 2 | kubernetes/README.md, journal des difficultés CI | exécution Minikube, interactions, difficultés, résultats, décision |
 | Implémentation technique du POC | 4 | code, architecture, Docker, OIDC, TLS, manifests | connexion réelle, persistance, orchestration, limites |
-| Fonctionnalité métier conforme aux besoins MOA | 1 | backlog et panier | démonstration US01-US05 |
+| Fonctionnalité métier conforme aux besoins MOA | 1 | backlog, panier et commandes | démonstration US01-US09 et recette réelle |
 | Livraison continue schématisée et intégrée | 3 | ci.yml, docs/06-ci-cd.md, run réussi | mise à jour du schéma, livraison GHCR après fusion |
 | Compétences et formation | 1 | docs/02-pilotage.md | écart attendu/actuel, formation et évaluation |
 | Environnement managé, disponibilité, montée en charge | 2 | manifests HPA, JMeter | pods Ready, remplacement de pod, mesures réelles |

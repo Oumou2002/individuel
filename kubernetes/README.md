@@ -19,3 +19,9 @@ Le script refuse de recréer un namespace existant afin de préserver les donné
 - kubectl -n petite-maison-lab delete pod <nom-pod-backend> ; observer la recréation, vérifier le catalogue.
 - Test de charge JMeter et comparaison p95; HPA réagit à CPU si metrics-server opérationnel.
 Limites: mono-nœud, DB non redondée, IAM non persistant, pas de production, pas de certificat public, port-forward. Nettoyage volontaire uniquement après sauvegarde: supprimer le namespace détruit les données du laboratoire.
+
+Si le namespace existe déjà, appliquer la migration avant de redémarrer les images (Git Bash) :
+```bash
+kubectl -n petite-maison-lab exec -i deployment/db -- psql -U app -d petite_maison -v ON_ERROR_STOP=1 < database/orders.sql
+```
+Le realm existant doit aussi recevoir le rôle order-manager (voir docs/10-commandes.md). Ne pas supprimer le PVC.

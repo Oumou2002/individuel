@@ -1,4 +1,4 @@
-export default function Cart({ cart, authenticated, busy, onLogin, onQuantity }) {
+export default function Cart({ cart, authenticated, busy, onLogin, onQuantity, onCheckout }) {
   return (
     <section id="panier" className="catalogue">
       <h2>Mon panier</h2>
@@ -21,7 +21,9 @@ export default function Cart({ cart, authenticated, busy, onLogin, onQuantity })
             </article>
           ))}
           <p><strong>Total indicatif : {cart.total.toFixed(2)} €</strong></p>
-          <p>Le paiement et la réservation du stock ne font pas partie du POC.</p>
+          <button type="button" disabled={busy || cart.items.length === 0 || cart.items.some(item => item.quantity > item.stock)}
+            onClick={onCheckout}>Valider la commande (simulation)</button>
+          <p>Aucun paiement ni expédition réelle. La validation décrémente le stock du laboratoire.</p>
         </>}
     </section>
   )

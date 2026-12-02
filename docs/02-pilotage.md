@@ -1,6 +1,6 @@
 # Pilotage – La Petite Maison de l'Épouvante
 ## Exigences et contraintes
-Entreprise fictive: boutique, fanzine, recommandations, espace communautaire, modération, suivi des commandes; versions futures enchères et diffusion. V1 POC: catalogue et panier persistant. Hébergement européen souhaité, protection des données, accessibilité RGAA demandée, sécurité forte, SI fragmenté, stock multi-magasins. Hors POC: paiement, réservation de stock, chat, vente effective et synchronisation des magasins.
+Entreprise fictive: boutique, fanzine, recommandations, espace communautaire, modération, suivi des commandes; versions futures enchères et diffusion. V1 POC: catalogue/recherche et panier persistant; commande simulée, historique et suivi. Hébergement européen souhaité, protection des données, accessibilité RGAA demandée, sécurité forte, SI fragmenté, stock multi-magasins. Hors POC: paiement, expédition réelle, chat, vente effective et synchronisation des magasins.
 ## Backlog
 | US | En tant que | Je veux | Critères d'acceptation |
 |---|---|---|---|
@@ -9,6 +9,10 @@ Entreprise fictive: boutique, fanzine, recommandations, espace communautaire, mo
 | US03 | client | ajouter/modifier un produit | quantité entière 1-99; produit inconnu 404; stock insuffisant 409; total calculé serveur |
 | US04 | client | retrouver mon panier | données persistées après rechargement; autre sujet JWT ne voit ni ne modifie mon panier |
 | US05 | client | supprimer un article | DELETE 204; total recalculé |
+| US06 | visiteur | rechercher un produit | filtre nom, catégorie ou description; état sans résultat |
+| US07 | client | valider mon panier | transaction stock/commande/panier; 201, panier vide ou stock insuffisant 409 |
+| US08 | client | consulter mes commandes | historique et statut, isolation par sujet JWT |
+| US09 | gestionnaire | avancer le statut | rôle order-manager requis; transitions séquentielles, sinon 403/409 |
 ## 4 KPI qualité (cibles proposées)
 | KPI | Calcul / mesure | Cible | Action en cas d'écart |
 |---|---|---|---|
@@ -63,7 +67,7 @@ gantt
  section V1 (6 mois)
  Cadrage :2027-01-01, 30d
  Architecture et CI :2027-01-15, 60d
- POC catalogue/panier :2027-02-01, 60d
+ POC catalogue/panier/commandes :2027-02-01, 60d
  MVP et intégrations :2027-03-01, 90d
  Tests et sécurité :2027-03-01, 120d
  Remédiation et recette :2027-05-01, 60d

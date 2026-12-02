@@ -1,7 +1,8 @@
 # La Petite Maison de l'Épouvante – POC individuel
 React + Vite, FastAPI, PostgreSQL, Keycloak (OIDC/PKCE), Docker Compose, GitHub Actions et expérimentation Minikube.
-## Fonctionnalité
-Catalogue public, panier authentifié persistant, modification/suppression, contrôle du stock et calcul du total côté serveur. Pas de paiement ou réservation de stock.
+## Fonctionnalités métier
+1. Catalogue public avec recherche et panier authentifié persistant (quantités, suppression, total).
+2. Commande simulée transactionnelle, historique et suivi; rôle Keycloak order-manager pour les transitions de statut. Aucun paiement, aucune expédition réelle.
 ## Démarrage local
 Copier .env.example en .env; remplacer les deux occurrences du mot de passe PostgreSQL par la même valeur alphanumérique aléatoire et choisir un mot de passe admin Keycloak différent. Ne jamais commiter .env.
 Créer un dossier certs puis générer un certificat de laboratoire (OpenSSL ou Git Bash):
@@ -16,10 +17,11 @@ Sur Windows PowerShell, utiliser Copy-Item .env.example .env, puis Git Bash pour
 Si volume PostgreSQL existe déjà, appliquer la migration sans supprimer les données:
 ```bash
 docker compose exec -T db psql -U app -d petite_maison < database/cart.sql
+docker compose exec -T db psql -U app -d petite_maison < database/orders.sql
 ```
 (adapter utilisateur/base, utiliser Git Bash pour redirection). Pour ancien volume Keycloak sans realm importé, vérifier le realm et les clients avant toute suppression; sauvegarder avant reset.
 ## Tests
-Dans backend: pip install -r requirements-dev.txt ; pytest -m "not integration". Tests d'intégration: définir DATABASE_URL vers une base de test initialisée avec init.sql et cart.sql, puis pytest --cov=app --cov-report=xml. Actions crée sa propre base. Les tests ne prouvent pas encore l'OIDC réel. SonarCloud analyse les rapports de couverture dans GitHub Actions. Configurer SONAR_TOKEN, SONAR_ORGANIZATION et SONAR_PROJECT_KEY selon docs/08-sonarqube.md. Cibles: couverture Python >=80%, duplication <=3%, aucun finding haut/critique non accepté. Voir Actions pour résultats.
+Dans backend: pip install -r requirements-dev.txt ; pytest -m "not integration". Tests d'intégration: définir DATABASE_URL vers une base de test initialisée avec init.sql, cart.sql et orders.sql, puis pytest --cov=app --cov-report=xml. Actions crée sa propre base. Les tests ne prouvent pas encore l'OIDC réel. SonarCloud analyse les rapports de couverture dans GitHub Actions. Configurer SONAR_TOKEN, SONAR_ORGANIZATION et SONAR_PROJECT_KEY selon docs/08-sonarqube.md. Cibles: couverture Python >=80%, duplication <=3%, aucun finding haut/critique non accepté. Voir Actions pour résultats.
 ## CI/CD et déploiement
 [Pipeline et étapes de livraison](docs/06-ci-cd.md), [preuves réelles](docs/07-preuves-ci.md). La livraison GHCR est déclenchée sur main uniquement si tous les contrôles réussissent. La préproduction CI est temporaire, pas une production permanente. Voir kubernetes/README.md pour Minikube. Pour la mise à niveau Keycloak 24 vers 26, sauvegarder l'ancien volume et exporter le realm avant toute migration; ne pas supprimer un volume contenant des données importantes.
 ## Documentation
@@ -35,3 +37,5 @@ Configuration de laboratoire non validée en exécution lors de la rédaction. K
 
 ## Grille et SonarCloud
 [Connexion SonarCloud et CI](docs/08-sonarqube.md) · [Matrice de conformité sur 20](docs/09-grille-evaluation.md). SonarCloud remplace le serveur local. La livraison GHCR exige un Quality Gate réussi; renseigner le secret et les deux variables GitHub avant de relancer la PR.
+
+[Recette des deux fonctionnalités et rôle gestionnaire](docs/10-commandes.md).
