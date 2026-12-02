@@ -1,9 +1,15 @@
 name: DevSecOps
 on:
   push:
+    branches: ['**']
   pull_request:
+    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: devsecops-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   backend:
     runs-on: ubuntu-latest
@@ -33,22 +39,19 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/cart.sql
       - name: Unit tests
         working-directory: backend
-        run: pytest -m "not integration"
-      - name: Integration and coverage
+        run: python -m pytest -m "not integration" --junitxml=unit.xml
+      - name: Integration tests
         working-directory: backend
-        run: pytest --cov=app --cov-report=xml --cov-report=term
+        run: python -m pytest -m integration --junitxml=integration.xml
+      - name: Coverage quality gate
+        working-directory: backend
+        run: python -m pytest --cov=app --cov-report=xml --cov-report=term-missing --cov-fail-under=80
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: coverage
-          path: backend/coverage.xml
-      - name: SAST
-        run: |
-          pip install bandit
-          bandit -r backend/app -x backend/app/tests -ll
-      - name: Dependency audit
-        run: |
-          pip install pip-audit
-          pip-audit -r backend/requirements.txt
+          name: backend-test-reports
+          path: |
+            backend/*xml
   frontend:
     runs-on: ubuntu-latest
     defaults:
@@ -59,23 +62,126 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install
+      - run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
       - run: npm run build
       - run: npm audit --omit=dev --audit-level=high
-  images:
-    needs: [backend, frontend]
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frontend-lockfile
+          path: frontend/package-lock.json
+  security:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -t petite-maison-api:ci backend
-      - run: docker build -t petite-maison-web:ci frontend
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install bandit pip-audit
+      - name: SAST
+        run: bandit -r backend/app -x backend/app/tests -ll -f json -o bandit.json
+      - name: SCA Python
+        if: always()
+        run: pip-audit -r backend/requirements.txt -f json -o pip-audit.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: security-reports
+          path: |
+            bandit.json
+            pip-audit.json
+  images:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - component: backend
+            image: petite-maison-api
+          - component: frontend
+            image: petite-maison-web
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t ${{ matrix.image }}:ci ${{ matrix.component }}
       - uses: aquasecurity/trivy-action@0.33.1
         with:
-          image-ref: petite-maison-api:ci
+          image-ref: ${{ matrix.image }}:ci
           severity: HIGH,CRITICAL
           exit-code: '1'
-      - uses: aquasecurity/trivy-action@0.33.1
+          format: json
+          output: trivy.json
+      - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          image-ref: petite-maison-web:ci
-          severity: HIGH,CRITICAL
-          exit-code: '1'
+          name: trivy-${{ matrix.component }}
+          path: trivy.json
+      - name: Export validated image
+        run: docker save ${{ matrix.image }}:ci | gzip > ${{ matrix.component }}.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: image-${{ matrix.component }}
+          path: ${{ matrix.component }}.tar.gz
+          retention-days: 7
+  preproduction:
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare disposable secrets and TLS
+        run: |
+          db_password=$(openssl rand -hex 24)
+          kc_password=$(openssl rand -hex 24)
+          echo "::add-mask::$db_password"
+          echo "::add-mask::$kc_password"
+          printf 'POSTGRES_DB=petite_maison\nPOSTGRES_USER=app\nPOSTGRES_PASSWORD=%s\nDATABASE_URL=postgresql://app:%s@db:5432/petite_maison\nKEYCLOAK_ADMIN=admin\nKEYCLOAK_ADMIN_PASSWORD=%s\n' "$db_password" "$db_password" "$kc_password" > .env
+          mkdir -p certs
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -keyout certs/tls.key -out certs/tls.crt -subj "/CN=localhost" -addext "subjectAltName=DNS:localhost"
+      - name: Deploy temporary preproduction
+        run: docker compose up --build -d
+      - name: Verify HTTPS, catalogue, authorization and OIDC discovery
+        run: bash scripts/smoke.sh
+      - name: Save diagnostic logs
+        if: always()
+        run: |
+          docker compose ps > compose-status.txt
+          docker compose logs --no-color > compose.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: preproduction-evidence
+          path: |
+            compose-status.txt
+            compose.log
+      - name: Clean up
+        if: always()
+        run: docker compose down -v
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [backend, frontend, security, images, preproduction]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: image-backend
+      - uses: actions/download-artifact@v4
+        with:
+          name: image-frontend
+      - name: Publish scanned immutable images to GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          prefix="ghcr.io/${GITHUB_REPOSITORY,,}"
+          for component in backend frontend; do
+            gzip -dc "$component.tar.gz" | docker load
+            if [ "$component" = backend ]; then local_image=petite-maison-api; else local_image=petite-maison-web; fi
+            docker tag "$local_image:ci" "$prefix/$component:$GITHUB_SHA"
+            docker push "$prefix/$component:$GITHUB_SHA"
+          done

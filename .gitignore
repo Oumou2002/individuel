@@ -3,6 +3,7 @@ dist/
 __pycache__/
 *.pyc
 .env
+.env.kube
 .venv/
 .pytest_cache/
 .coverage
@@ -10,3 +11,9 @@ coverage.xml
 certs/
 *.key
 jmeter/results/
+backend/*xml
+compose.log
+compose-status.txt
+catalogue.json
+oidc.json
+index-test.html
