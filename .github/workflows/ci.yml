@@ -82,7 +82,7 @@ jobs:
         run: bandit -r backend/app -x backend/app/tests -ll -f json -o bandit.json
       - name: SCA Python
         if: always()
-        run: pip-audit -r backend/requirements.txt -f json -o pip-audit.json
+        run: pip-audit -r backend/requirements.txt -f json -o pip-audit.json || { cat pip-audit.json; exit 1; }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -103,7 +103,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t ${{ matrix.image }}:ci ${{ matrix.component }}
-      - uses: aquasecurity/trivy-action@0.33.1
+      - uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ${{ matrix.image }}:ci
           severity: HIGH,CRITICAL
