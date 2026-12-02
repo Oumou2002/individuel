@@ -25,7 +25,7 @@ if [ ! -f certs/tls.key ] || [ ! -f certs/tls.crt ]; then
   openssl req -x509 -newkey rsa:2048 -nodes -days 30 -keyout certs/tls.key -out certs/tls.crt -subj "/CN=localhost" -addext "subjectAltName=DNS:localhost"
 fi
 kubectl -n "$ns" create secret tls lab-tls --cert=certs/tls.crt --key=certs/tls.key
-kubectl -n "$ns" create configmap db-init --from-file=01-products.sql=database/init.sql --from-file=02-cart.sql=database/cart.sql
+kubectl -n "$ns" create configmap db-init --from-file=01-products.sql=database/init.sql --from-file=02-cart.sql=database/cart.sql --from-file=03-orders.sql=database/orders.sql
 kubectl -n "$ns" create configmap keycloak-realm --from-file=realm.json=keycloak/realm.json
 kubectl -n "$ns" create configmap gateway-conf --from-file=default.conf=gateway/nginx.conf
 kubectl -n "$ns" apply -f kubernetes/lab.yaml -f kubernetes/app.yaml

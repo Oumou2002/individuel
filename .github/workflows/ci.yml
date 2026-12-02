@@ -37,6 +37,7 @@ jobs:
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/init.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/cart.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/orders.sql
       - name: Unit tests
         working-directory: backend
         run: python -m pytest -m "not integration" --junitxml=unit.xml

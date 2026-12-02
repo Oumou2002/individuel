@@ -7,12 +7,14 @@ from fastapi import FastAPI, HTTPException, Request
 
 from .database import connect
 from .routes.cart import router as cart_router
+from .routes.orders import router as orders_router
 from .routes.products import router as products_router
 
-app = FastAPI(title="La Petite Maison de l'Épouvante API", version="1.1.0")
+app = FastAPI(title="La Petite Maison de l'Épouvante API", version="1.2.0")
 logger = logging.getLogger("uvicorn.error")
 app.include_router(products_router)
 app.include_router(cart_router)
+app.include_router(orders_router)
 
 
 @app.middleware("http")
@@ -41,6 +43,7 @@ def readiness():
     try:
         with connect() as conn, conn.cursor() as cur:
             cur.execute("SELECT 1 FROM cart_items LIMIT 1")
+            cur.execute("SELECT 1 FROM order_items LIMIT 1")
         return {"status": "ready"}
     except psycopg.Error as exc:
         raise HTTPException(503, "Database unavailable") from exc

@@ -19,4 +19,7 @@ assert len(json.load(open("catalogue.json"))) >= 1
 assert json.load(open("oidc.json"))["issuer"] == "https://localhost:8443/auth/realms/petite-maison"
 PY
 test "$(request -sS -o /dev/null -w '%{http_code}' "$base/api/cart")" = 401
+test "$(request -sS -o /dev/null -w '%{http_code}' "$base/api/orders")" = 401
+test "$(request -sS -X POST -o /dev/null -w '%{http_code}' "$base/api/orders")" = 401
+test "$(request -sS -o /dev/null -w '%{http_code}' "$base/api/orders/admin")" = 401
 echo "HTTPS, catalogue, issuer OIDC and anonymous denial verified."

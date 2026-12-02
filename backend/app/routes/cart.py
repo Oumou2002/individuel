@@ -2,7 +2,7 @@
 import psycopg
 from fastapi import APIRouter, Depends, HTTPException, Response
 
-from ..database import connect
+from ..database import connect, lock_cart
 from ..models.cart import Cart, CartItem, CartQuantity, quantity_available, total_price
 from .auth import current_user
 
@@ -30,6 +30,7 @@ def get_cart(user: str = Depends(current_user)):
 def set_quantity(product_id: int, body: CartQuantity, user: str = Depends(current_user)):
     try:
         with connect() as conn, conn.cursor() as cur:
+            lock_cart(cur, user)
             cur.execute("SELECT stock FROM products WHERE id=%s FOR SHARE", (product_id,))
             row = cur.fetchone()
             if row is None:
@@ -50,6 +51,7 @@ def set_quantity(product_id: int, body: CartQuantity, user: str = Depends(curren
 def remove_item(product_id: int, user: str = Depends(current_user)):
     try:
         with connect() as conn, conn.cursor() as cur:
+            lock_cart(cur, user)
             cur.execute("DELETE FROM cart_items WHERE user_sub=%s AND product_id=%s",
                         (user, product_id))
         return Response(status_code=204)
