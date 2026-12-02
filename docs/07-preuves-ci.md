@@ -22,3 +22,6 @@ Générer le verrou npm et l'intégrer à Git ; vérifier la couverture de code 
 
 ## Exécution 46857987493 – 8746622
 Succès de tous les jobs de validation : 17 tests backend, couverture Python 94,33 %, 2 tests frontend, Bandit/pip-audit/npm audit, deux scans Trivy HIGH/CRITICAL et préproduction Compose (HTTPS, catalogue, issuer OIDC et refus anonyme). Livraison GHCR ignorée sur branche candidate, comme prévu. Source : https://github.com/Oumou2002/individuel/actions/runs/46857987493
+
+## SonarCloud – première analyse CI (46860824175, tentative 2)
+Authentification et envoi de l'analyse réussis; Quality Gate FAILED. La résolution des dépendances Python a échoué avec l'interpréteur 3.14 (pydantic-core/PyO3 incompatible). Correctif : Python 3.12 explicite dans le job sonarcloud et chemin de l'interpréteur SCA. Les conditions exactes du gate restent à consulter; aucun seuil abaissé. Analyse automatique à désactiver dans le projet SonarCloud. Tous les autres jobs de validation ont réussi.

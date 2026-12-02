@@ -199,6 +199,16 @@ jobs:
         with:
           name: frontend-coverage
           path: frontend/coverage
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Select Python for SonarCloud dependency resolution
+        run: |
+          echo "SONAR_PYTHON_BINARY=$(command -v python)" >> "$GITHUB_ENV"
+          python --version
       - name: Normalize coverage paths
         run: python scripts/normalize_coverage.py
       - name: SonarCloud analysis and quality gate
@@ -212,6 +222,22 @@ jobs:
             -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
             -Dsonar.qualitygate.wait=true
             -Dsonar.qualitygate.timeout=300
+            -Dsonar.sca.pythonBinary=${{ env.SONAR_PYTHON_BINARY }}
+      - name: Report Quality Gate conditions
+        if: always() && !cancelled()
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          if [ -z "$SONAR_TOKEN" ] || [ -z "$SONAR_PROJECT_KEY" ]; then exit 0; fi
+          args=(--data-urlencode "projectKey=$SONAR_PROJECT_KEY")
+          if [ -n "$PR_NUMBER" ]; then args+=(--data-urlencode "pullRequest=$PR_NUMBER"); fi
+          if curl --silent --show-error --fail --max-time 30 --user "$SONAR_TOKEN:" --get "https://sonarcloud.io/api/qualitygates/project_status" "${args[@]}" -o sonar-gate.json; then
+            jq -r '.projectStatus | "Quality Gate: " + .status, (.conditions[]? | [.metricKey,.status,(.actualValue // "N/A"),(.errorThreshold // "N/A")] | @tsv)' sonar-gate.json
+          else
+            echo "Quality Gate details unavailable; consult SonarCloud dashboard."
+          fi
   release:
     if: >-
       always() && !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' &&
