@@ -17,3 +17,6 @@ compose-status.txt
 catalogue.json
 oidc.json
 index-test.html
+
+.scannerwork/
+backend/sonar-coverage.xml

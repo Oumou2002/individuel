@@ -32,3 +32,6 @@ Dans backend: pip install -r requirements-dev.txt ; pytest -m "not integration".
 - [JMeter](jmeter/README.md)
 ## Limites
 Configuration de laboratoire non validée en exécution lors de la rédaction. Keycloak start-dev/H2 et certificat auto-signé ne sont pas de production; mise à niveau et configuration production nécessaires. GitHub Actions actif; consulter les résultats récents. Lockfile npm à générer et versionner. Laboratoire Kubernetes complet et plan JMeter fournis, à exécuter. Résultats Sonar/charge à collecter. Le pipeline GitLab historique est conservé à titre d'archive et non utilisé par GitHub.
+
+## Grille et SonarQube
+[Guide SonarQube local et CI](docs/08-sonarqube.md) · [Matrice de conformité sur 20](docs/09-grille-evaluation.md). Le job SonarQube est optionnel tant que le serveur reste local; effectuer la validation locale avant fusion. Pour importer la couverture, utiliser scripts/normalize_coverage.py.

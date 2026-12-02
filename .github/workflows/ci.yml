@@ -164,9 +164,36 @@ jobs:
       - name: Clean up
         if: always()
         run: docker compose down -v
+  sonarqube:
+    # Community Build supports one analyzed branch per project.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.SONAR_ENABLED == 'true'
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: backend-test-reports
+          path: backend
+      - name: Normalize coverage paths
+        run: python scripts/normalize_coverage.py
+      - name: SonarQube quality gate
+        uses: SonarSource/sonarqube-scan-action@v8.5.1
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
+        with:
+          args: -Dsonar.qualitygate.wait=true
   release:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [backend, frontend, security, images, preproduction]
+    if: >-
+      always() && !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      needs.backend.result == 'success' && needs.frontend.result == 'success' &&
+      needs.security.result == 'success' && needs.images.result == 'success' &&
+      needs.preproduction.result == 'success' &&
+      (needs.sonarqube.result == 'success' || (vars.SONAR_ENABLED != 'true' && needs.sonarqube.result == 'skipped'))
+    needs: [backend, frontend, security, images, preproduction, sonarqube]
     runs-on: ubuntu-latest
     permissions:
       contents: read

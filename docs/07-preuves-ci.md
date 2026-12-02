@@ -19,3 +19,6 @@ Générer le verrou npm et l'intégrer à Git ; vérifier la couverture de code 
 - Trivy backend : 54 constats HIGH sur les paquets Debian (dont plusieurs sans correctif publié), zéro sur les paquets Python. Trivy frontend : 13 constats HIGH Alpine, tous avec versions corrigées indiquées. Le comptage correspond à des couples paquet/CVE, pas des CVE uniques.
 - Actions : migration backend vers Python Alpine et apk upgrade des deux images, mise à niveau Keycloak et des dépendances JS; revalidation requise. Aucun finding ignoré.
 - Source : https://github.com/Oumou2002/individuel/actions/runs/46857553468
+
+## Exécution 46857987493 – 8746622
+Succès de tous les jobs de validation : 17 tests backend, couverture Python 94,33 %, 2 tests frontend, Bandit/pip-audit/npm audit, deux scans Trivy HIGH/CRITICAL et préproduction Compose (HTTPS, catalogue, issuer OIDC et refus anonyme). Livraison GHCR ignorée sur branche candidate, comme prévu. Source : https://github.com/Oumou2002/individuel/actions/runs/46857987493
