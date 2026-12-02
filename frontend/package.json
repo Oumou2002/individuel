@@ -7,7 +7,7 @@
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "test": "vitest run",
-    "test:coverage": "vitest run --coverage --coverage.reporter=lcov --coverage.reporter=text --coverage.include=src/**/*.{js,jsx} --coverage.exclude=src/**/*.test.js"
+    "test:coverage": "vitest run --coverage --coverage.reporter=lcov --coverage.reporter=text --coverage.include=\"src/**/*.{js,jsx}\" --coverage.exclude=\"src/**/*.test.{js,jsx}\""
   },
   "dependencies": {
     "react": "19.3.1",
@@ -18,6 +18,9 @@
     "@vitejs/plugin-react": "6.3.0",
     "vite": "8.4.0",
     "vitest": "5.1.2",
-    "@vitest/coverage-v8": "5.1.2"
+    "@vitest/coverage-v8": "5.1.2",
+    "jsdom": "^27.0.0",
+    "@testing-library/react": "^16.3.0",
+    "@testing-library/dom": "^10.4.1"
   }
 }

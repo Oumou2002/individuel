@@ -25,3 +25,7 @@ Succès de tous les jobs de validation : 17 tests backend, couverture Python 94,
 
 ## SonarCloud – première analyse CI (46860824175, tentative 2)
 Authentification et envoi de l'analyse réussis; Quality Gate FAILED. La résolution des dépendances Python a échoué avec l'interpréteur 3.14 (pydantic-core/PyO3 incompatible). Correctif : Python 3.12 explicite dans le job sonarcloud et chemin de l'interpréteur SCA. Les conditions exactes du gate restent à consulter; aucun seuil abaissé. Analyse automatique à désactiver dans le projet SonarCloud. Tous les autres jobs de validation ont réussi.
+
+## SonarCloud – preuve du Quality Gate initial (84c6c5f)
+Capture PR Summary fournie le 2 décembre 2026 : couverture du nouveau code 50,89 % (seuil 80 %, 175 nouvelles lignes à couvrir), duplication 0 %, nouvelles anomalies 0, hotspots 0, 1 risque de dépendance affiché. Une seule condition du gate en échec : couverture. Le risque de dépendance reste à identifier dans Dependency risks, même s'il ne bloque pas ce gate.
+Remédiation : tests de comportement React (catalogue, panier, connexion/déconnexion, erreurs, quantités, API et configuration OIDC), sans exclusions de code métier. Réexécuter la CI, comparer la couverture du nouveau code et le Quality Gate; distinguer le résultat SonarCloud de la couverture Python. Les tests frontend utilisent des mocks, le parcours réel Keycloak reste à valider.
