@@ -14,3 +14,6 @@ Run 46855239055 : frontend OK, PostgreSQL OK, collecte Pytest KO (ModuleNotFound
 3. Dans Settings > Branches / Rulesets, protéger main, exiger une PR et les checks DevSecOps réussis; ne pas bloquer le seul propriétaire avec une approbation impossible.
 4. Après validation, fusionner PR #1; le push main déclenche la livraison GHCR. Vérifier les packages et leurs permissions.
 5. Pour production durable : fournir infrastructure, accès et domaine/certificat valides; définir l'environnement et l'approbation de déploiement. Pas de publication de mots de passe dans le dépôt.
+
+## Recette et expérimentation automatisées
+Le job preproduction ajoute une recette navigateur Playwright avec Keycloak réel et comptes jetables. Le job laboratory déploie les images déjà scannées dans Minikube sur runner Ubuntu, vérifie la récupération après suppression d'un pod puis mesure JMeter à 10/25/50/100 usagers pendant 120 s chacun. Les artefacts contiennent les mesures et captures. La livraison sur main attend aussi le succès du laboratoire; les seuils de performance restent des cibles à interpréter. Aucun environnement permanent ni résultat n'est présumé avant l'exécution.

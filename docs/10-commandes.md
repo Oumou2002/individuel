@@ -49,3 +49,5 @@ sequenceDiagram
  A-->>C: 409 sans modification
  end
 ```
+
+La recette CI ajoute trois comptes jetables et des tests Playwright sur le vrai Keycloak : connexion, commande, déconnexion, isolation, gestion des statuts et consultation. L'inscription libre reste à tester sur navigateur local. Les captures n'incluent pas les mots de passe.

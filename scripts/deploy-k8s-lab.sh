@@ -2,6 +2,10 @@
 # Run from repository root with kubectl pointed at the intended local cluster.
 set -euo pipefail
 ns=petite-maison-lab
+if [ "$(kubectl config current-context)" != minikube ]; then
+  echo 'Refusing to deploy outside the minikube context.' >&2
+  exit 1
+fi
 if kubectl get namespace "$ns" >/dev/null 2>&1; then
   echo "Namespace already exists. Existing data and credentials are preserved."
   echo "Use kubectl -n $ns apply -f kubernetes/lab.yaml -f kubernetes/app.yaml for updates."

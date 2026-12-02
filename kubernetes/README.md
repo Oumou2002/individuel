@@ -25,3 +25,5 @@ Si le namespace existe déjà, appliquer la migration avant de redémarrer les i
 kubectl -n petite-maison-lab exec -i deployment/db -- psql -U app -d petite_maison -v ON_ERROR_STOP=1 < database/orders.sql
 ```
 Le realm existant doit aussi recevoir le rôle order-manager (voir docs/10-commandes.md). Ne pas supprimer le PVC.
+
+Le job laboratory de GitHub Actions exécute aussi ce laboratoire sur runner Ubuntu éphémère, avec collecte de preuves Kubernetes et JMeter. Les résultats de ce runner ne sont pas ceux du PC de l'étudiante. Le script refuse tout contexte différent de minikube.
