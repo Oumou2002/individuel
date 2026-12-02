@@ -1,0 +1,335 @@
+name: DevSecOps
+on:
+  push:
+    branches: ['**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: devsecops-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test_only
+          POSTGRES_DB: petite_maison
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U test -d petite_maison"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://test:test_only@localhost:5432/petite_maison
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r backend/requirements-dev.txt
+      - name: Initialise database
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/init.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/cart.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/orders.sql
+      - name: Unit tests
+        working-directory: backend
+        run: python -m pytest -m "not integration" --junitxml=unit.xml
+      - name: Integration tests
+        working-directory: backend
+        run: python -m pytest -m integration --junitxml=integration.xml
+      - name: Coverage quality gate
+        working-directory: backend
+        run: python -m pytest --cov=app --cov-report=xml --cov-report=term-missing --cov-fail-under=80
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backend-test-reports
+          path: |
+            backend/*xml
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
+      - run: npm run test:coverage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontend-coverage
+          path: frontend/coverage/lcov.info
+          if-no-files-found: error
+      - run: npm run build
+      - run: npm audit --audit-level=high
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frontend-lockfile
+          path: frontend/package-lock.json
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install bandit pip-audit
+      - name: SAST
+        run: bandit -r backend/app -x backend/app/tests -ll -f json -o bandit.json
+      - name: SCA Python
+        if: always()
+        run: pip-audit -r backend/requirements.txt -f json -o pip-audit.json || { cat pip-audit.json; exit 1; }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: security-reports
+          path: |
+            bandit.json
+            pip-audit.json
+  images:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - component: backend
+            image: petite-maison-api
+          - component: frontend
+            image: petite-maison-web
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t ${{ matrix.image }}:ci ${{ matrix.component }}
+      - uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: ${{ matrix.image }}:ci
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+          format: json
+          output: trivy.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: trivy-${{ matrix.component }}
+          path: trivy.json
+      - name: Print actionable findings
+        if: always()
+        run: |
+          if [ -f trivy.json ]; then jq -r '.Results[] | (.Vulnerabilities // [])[] | [.VulnerabilityID,.PkgName,.Severity,.InstalledVersion,(.FixedVersion // "no fix")] | @tsv' trivy.json; fi
+      - name: Export validated image
+        run: docker save ${{ matrix.image }}:ci | gzip > ${{ matrix.component }}.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: image-${{ matrix.component }}
+          path: ${{ matrix.component }}.tar.gz
+          retention-days: 7
+  preproduction:
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare disposable secrets and TLS
+        run: |
+          db_password=$(openssl rand -hex 24)
+          kc_password=$(openssl rand -hex 24)
+          echo "::add-mask::$db_password"
+          echo "::add-mask::$kc_password"
+          printf 'POSTGRES_DB=petite_maison\nPOSTGRES_USER=app\nPOSTGRES_PASSWORD=%s\nDATABASE_URL=postgresql://app:%s@db:5432/petite_maison\nKEYCLOAK_ADMIN=admin\nKEYCLOAK_ADMIN_PASSWORD=%s\n' "$db_password" "$db_password" "$kc_password" > .env
+          mkdir -p certs
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -keyout certs/tls.key -out certs/tls.crt -subj "/CN=localhost" -addext "subjectAltName=DNS:localhost"
+      - name: Deploy temporary preproduction
+        run: docker compose up --build -d
+      - name: Verify HTTPS, catalogue, authorization and OIDC discovery
+        run: bash scripts/smoke.sh
+      - name: Browser acceptance with real Keycloak
+        run: |
+          python -m pip install playwright==1.56.0
+          python -m playwright install chromium
+          bash scripts/seed-ci-users.sh
+          python scripts/browser_smoke.py
+      - name: Save diagnostic logs
+        if: always()
+        run: |
+          docker compose ps > compose-status.txt
+          docker compose logs --no-color > compose.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: preproduction-evidence
+          path: |
+            compose-status.txt
+            compose.log
+            evidence/browser-*.png
+      - name: Clean up
+        if: always()
+        run: docker compose down -v
+  laboratory:
+    # Hosted, disposable Kubernetes laboratory, not production.
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
+    needs: [images, backend, frontend]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: image-backend
+      - uses: actions/download-artifact@v4
+        with:
+          name: image-frontend
+      - name: Start Minikube and load scanned images
+        run: |
+          minikube version
+          kubectl version --client
+          minikube start --driver=docker --cpus=2 --memory=4096 --wait=all
+          minikube addons enable metrics-server
+          gzip -dc backend.tar.gz | docker load
+          gzip -dc frontend.tar.gz | docker load
+          docker tag petite-maison-api:ci petite-maison-api:local
+          docker tag petite-maison-web:ci petite-maison-web:local
+          minikube image load petite-maison-api:local
+          minikube image load petite-maison-web:local
+          bash scripts/deploy-k8s-lab.sh
+      - name: Install Apache JMeter (verified checksum)
+        run: |
+          mkdir -p "$RUNNER_TEMP/jmeter"
+          cd "$RUNNER_TEMP/jmeter"
+          name=apache-jmeter-5.6.3.tgz
+          curl --retry 3 --fail --location "https://downloads.apache.org/jmeter/binaries/$name" -o "$name"
+          curl --retry 3 --fail --location "https://downloads.apache.org/jmeter/binaries/$name.sha512" -o "$name.sha512"
+          expected=$(grep -Eo '[a-fA-F0-9]{128}' "$name.sha512" | head -1)
+          test -n "$expected"
+          printf '%s  %s\n' "$expected" "$name" | sha512sum -c -
+          tar -xzf "$name"
+          echo "$RUNNER_TEMP/jmeter/apache-jmeter-5.6.3/bin" >> "$GITHUB_PATH"
+      - name: Demonstrate recovery and measure load
+        run: bash scripts/k8s-evidence.sh
+      - name: Collect diagnostics
+        if: always()
+        run: |
+          mkdir -p evidence
+          kubectl -n petite-maison-lab get pods,svc,pvc,hpa -o wide > evidence/k8s-final.txt || true
+          kubectl -n petite-maison-lab get events --sort-by=.lastTimestamp > evidence/k8s-events.txt || true
+          kubectl -n petite-maison-lab logs -l app=backend --prefix --tail=100 > evidence/backend.log || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kubernetes-jmeter-evidence
+          path: evidence/
+      - name: Cleanup disposable cluster
+        if: always()
+        run: minikube delete
+  sonarcloud:
+    # Free plan: main branch + internal PRs targeting main. Fork PRs have no secrets.
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check SonarCloud connection
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION }}
+          SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
+        run: |
+          test -n "$SONAR_TOKEN" || { echo "::error::Create GitHub secret SONAR_TOKEN"; exit 1; }
+          test -n "$SONAR_ORGANIZATION" || { echo "::error::Create GitHub variable SONAR_ORGANIZATION"; exit 1; }
+          test -n "$SONAR_PROJECT_KEY" || { echo "::error::Create GitHub variable SONAR_PROJECT_KEY"; exit 1; }
+          [[ "$SONAR_ORGANIZATION" =~ ^[a-zA-Z0-9_-]+$ && "$SONAR_PROJECT_KEY" =~ ^[a-zA-Z0-9_.:-]+$ ]] || { echo "::error::Invalid SonarCloud keys"; exit 1; }
+      - uses: actions/download-artifact@v4
+        with:
+          name: backend-test-reports
+          path: backend
+      - uses: actions/download-artifact@v4
+        with:
+          name: frontend-coverage
+          path: frontend/coverage
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Select Python for SonarCloud dependency resolution
+        run: |
+          echo "SONAR_PYTHON_BINARY=$(command -v python)" >> "$GITHUB_ENV"
+          python --version
+      - name: Normalize coverage paths
+        run: python scripts/normalize_coverage.py
+      - name: SonarCloud analysis and quality gate
+        uses: SonarSource/sonarqube-scan-action@v8.5.1
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: https://sonarcloud.io
+        with:
+          args: >
+            -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
+            -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
+            -Dsonar.qualitygate.wait=true
+            -Dsonar.qualitygate.timeout=300
+            -Dsonar.sca.pythonBinary=${{ env.SONAR_PYTHON_BINARY }}
+      - name: Report Quality Gate conditions
+        if: always() && !cancelled()
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          if [ -z "$SONAR_TOKEN" ] || [ -z "$SONAR_PROJECT_KEY" ]; then exit 0; fi
+          args=(--data-urlencode "projectKey=$SONAR_PROJECT_KEY")
+          if [ -n "$PR_NUMBER" ]; then args+=(--data-urlencode "pullRequest=$PR_NUMBER"); fi
+          if curl --silent --show-error --fail --max-time 30 --user "$SONAR_TOKEN:" --get "https://sonarcloud.io/api/qualitygates/project_status" "${args[@]}" -o sonar-gate.json; then
+            jq -r '.projectStatus | "Quality Gate: " + .status, (.conditions[]? | [.metricKey,.status,(.actualValue // "N/A"),(.errorThreshold // "N/A")] | @tsv)' sonar-gate.json
+          else
+            echo "Quality Gate details unavailable; consult SonarCloud dashboard."
+          fi
+  release:
+    if: >-
+      always() && !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      needs.backend.result == 'success' && needs.frontend.result == 'success' &&
+      needs.security.result == 'success' && needs.images.result == 'success' &&
+      needs.preproduction.result == 'success' && needs.laboratory.result == 'success' &&
+      needs.sonarcloud.result == 'success'
+    needs: [backend, frontend, security, images, preproduction, laboratory, sonarcloud]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: image-backend
+      - uses: actions/download-artifact@v4
+        with:
+          name: image-frontend
+      - name: Publish scanned immutable images to GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          prefix="ghcr.io/${GITHUB_REPOSITORY,,}"
+          for component in backend frontend; do
+            gzip -dc "$component.tar.gz" | docker load
+            if [ "$component" = backend ]; then local_image=petite-maison-api; else local_image=petite-maison-web; fi
+            docker tag "$local_image:ci" "$prefix/$component:$GITHUB_SHA"
+            docker push "$prefix/$component:$GITHUB_SHA"
+          done

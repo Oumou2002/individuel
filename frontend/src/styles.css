@@ -34,3 +34,9 @@ footer { padding: 30px 7%; border-top: 1px solid #292929; color: #777; text-alig
   .hero { padding: 90px 6%; }
   .catalogue { padding: 50px 6%; }
 }
+
+#search-products { display:block; width:min(100%, 480px); margin:12px 0 24px; padding:12px; background:#141414; color:white; border:1px solid #888; border-radius:8px; }
+button:disabled { opacity:.55; cursor:not-allowed; }
+:focus-visible { outline:3px solid #efb969; outline-offset:3px; }
+.notice { padding:12px 7%; color:#b5edbf; }
+@media (max-width:1000px) { .navbar { height:auto; min-height:72px; flex-wrap:wrap; gap:12px; padding-block:12px; } nav { flex-wrap:wrap; gap:12px; } }
