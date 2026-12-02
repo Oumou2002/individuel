@@ -1,0 +1,81 @@
+name: DevSecOps
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test_only
+          POSTGRES_DB: petite_maison
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U test -d petite_maison"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://test:test_only@localhost:5432/petite_maison
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r backend/requirements-dev.txt
+      - name: Initialise database
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/init.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/cart.sql
+      - name: Unit tests
+        working-directory: backend
+        run: pytest -m "not integration"
+      - name: Integration and coverage
+        working-directory: backend
+        run: pytest --cov=app --cov-report=xml --cov-report=term
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: backend/coverage.xml
+      - name: SAST
+        run: |
+          pip install bandit
+          bandit -r backend/app -x backend/app/tests -ll
+      - name: Dependency audit
+        run: |
+          pip install pip-audit
+          pip-audit -r backend/requirements.txt
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install
+      - run: npm run build
+      - run: npm audit --omit=dev --audit-level=high
+  images:
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t petite-maison-api:ci backend
+      - run: docker build -t petite-maison-web:ci frontend
+      - uses: aquasecurity/trivy-action@0.33.1
+        with:
+          image-ref: petite-maison-api:ci
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+      - uses: aquasecurity/trivy-action@0.33.1
+        with:
+          image-ref: petite-maison-web:ci
+          severity: HIGH,CRITICAL
+          exit-code: '1'
