@@ -5,6 +5,7 @@ import Cart from './components/Cart'
 import Footer from './components/Footer'
 import { auth, authReady } from './auth'
 import { request } from './api'
+import { cartCount, nextQuantity } from './cart'
 
 const EMPTY = { items: [], total: 0 }
 
@@ -40,11 +41,11 @@ export default function App() {
     finally { setBusy(false) }
   }
   const add = product => setQuantity(product.id,
-    (cart.items.find(item => item.product_id === product.id)?.quantity || 0) + 1)
+    nextQuantity(cart.items, product.id))
 
   return (
     <div className="app">
-      <Navbar cartCount={cart.items.reduce((sum, item) => sum + item.quantity, 0)}
+      <Navbar cartCount={cartCount(cart.items)}
         authenticated={authenticated} onLogin={login} onLogout={logout} />
       <main>
         <section className="hero">

@@ -16,7 +16,7 @@ db_pass=$(openssl rand -hex 24)
 kc_pass=$(openssl rand -hex 24)
 printf 'POSTGRES_DB=petite_maison\nPOSTGRES_USER=app\nPOSTGRES_PASSWORD=%s\n' "$db_pass" > "$tmp/db"
 printf 'DATABASE_URL=postgresql://app:%s@db:5432/petite_maison\nOIDC_ISSUER=https://localhost:8443/auth/realms/petite-maison\nOIDC_JWKS_URL=http://keycloak:8080/auth/realms/petite-maison/protocol/openid-connect/certs\nOIDC_AUDIENCE=petite-maison-api\n' "$db_pass" > "$tmp/api"
-printf 'KEYCLOAK_ADMIN=admin\nKEYCLOAK_ADMIN_PASSWORD=%s\n' "$kc_pass" > "$tmp/kc"
+printf 'KC_BOOTSTRAP_ADMIN_USERNAME=admin\nKC_BOOTSTRAP_ADMIN_PASSWORD=%s\n' "$kc_pass" > "$tmp/kc"
 kubectl -n "$ns" create secret generic postgres-config --from-env-file="$tmp/db"
 kubectl -n "$ns" create secret generic backend-config --from-env-file="$tmp/api"
 kubectl -n "$ns" create secret generic keycloak-config --from-env-file="$tmp/kc"

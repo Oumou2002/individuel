@@ -11,3 +11,11 @@
 Source : https://github.com/Oumou2002/individuel/actions/runs/46857172734
 ## Reproductibilité
 Générer le verrou npm et l'intégrer à Git ; vérifier la couverture de code hors tests, la sécurité, les tests de bout en bout et les résultats de charge. Ne pas confondre résultats précédents et résultats de la version actuelle.
+
+## Exécution 46857553468 – daf5224
+- 17 tests backend réussis; couverture applicative hors tests 94,33 % (133/141 lignes).
+- Bandit OK; pip-audit « No known vulnerabilities found » après mise à niveau FastAPI/PyJWT. Le résultat concerne les dépendances Python de ce scan.
+- Build React et audit npm de production OK. Le build signalait des vulnérabilités de développement; le pipeline est étendu à l'audit complet npm.
+- Trivy backend : 54 constats HIGH sur les paquets Debian (dont plusieurs sans correctif publié), zéro sur les paquets Python. Trivy frontend : 13 constats HIGH Alpine, tous avec versions corrigées indiquées. Le comptage correspond à des couples paquet/CVE, pas des CVE uniques.
+- Actions : migration backend vers Python Alpine et apk upgrade des deux images, mise à niveau Keycloak et des dépendances JS; revalidation requise. Aucun finding ignoré.
+- Source : https://github.com/Oumou2002/individuel/actions/runs/46857553468
