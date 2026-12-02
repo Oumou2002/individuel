@@ -20,3 +20,5 @@ index-test.html
 
 .scannerwork/
 backend/sonar-coverage.xml
+
+frontend/coverage/

@@ -17,6 +17,9 @@ flowchart TD
  A[Push / Pull Request] --> B[Unitaires Python]
  B --> C[Intégration PostgreSQL et couverture]
  A --> D[Build React et audit npm]
+ C --> S[SonarCloud et Quality Gate]
+ D --> S
+ S --> H
  C --> E[SAST Bandit et pip-audit]
  D --> F[Build images]
  E --> F
@@ -28,7 +31,7 @@ flowchart TD
  K --> A
 ```
 ## Politique de tests
-Unitaires: quantité et calcul décimal; intégration: catalogue/SQL, persistance, isolation, refus des entrées invalides. Les tests injectent un sujet et ne prouvent pas l'intégration Keycloak réelle: démontrer aussi connexion, expiration, utilisateur A/B, absence de token et audience incorrecte. Tests d'accessibilité manuels clavier, labels, contrastes et audit automatisé. Test de charge catalogue avec JMeter, montée 10/25/50/100 usagers, relever p95, débit et erreurs. SonarQube analyse la duplication et la couverture importée; quality gate à paramétrer.
+Unitaires: quantité et calcul décimal; intégration: catalogue/SQL, persistance, isolation, refus des entrées invalides. Les tests injectent un sujet et ne prouvent pas l'intégration Keycloak réelle: démontrer aussi connexion, expiration, utilisateur A/B, absence de token et audience incorrecte. Tests d'accessibilité manuels clavier, labels, contrastes et audit automatisé. Test de charge catalogue avec JMeter, montée 10/25/50/100 usagers, relever p95, débit et erreurs. SonarCloud analyse la duplication et la couverture importée; quality gate à paramétrer.
 ## Clean Code
 KISS: monolithe FastAPI modulaire, pas de microservices prématurés. DRY: connect() et request() partagés. SRP: auth, accès DB, modèle panier, routes et composants séparés. OCP, LSP, ISP, DIP: objectifs d'évolution; ne pas prétendre démontrer LSP sans familles d'implémentations; FastAPI Depends permet injection du principal et tests. Ajouter interface de repository uniquement si utile.
 ## Politique de sécurité

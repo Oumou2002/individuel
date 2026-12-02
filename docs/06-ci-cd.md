@@ -1,10 +1,11 @@
 # CI/CD : GitHub Actions
 Le pipeline s'exécute à chaque push ou Pull Request. Le workflow .github/workflows/ci.yml est la source de vérité.
 - CI : tests unitaires, tests PostgreSQL, couverture bloquante à 80 %, build React, audit npm.
+- Qualité : SonarCloud (SAST standard, duplication, fiabilité, maintenabilité, couverture Python et React importée) et Quality Gate bloquant avant livraison.
 - Sécurité : Bandit, pip-audit, Trivy sur les deux images applicatives. Les erreurs ne sont pas ignorées. Les rapports restent téléchargeables même en cas d'échec.
 - Déploiement de validation : Docker Compose sur runner éphémère, génération de secrets et certificat TLS, smoke tests HTTPS/catalogue/issuer/401, logs et destruction de l'environnement. Ce n'est pas une production permanente.
 - Livraison : uniquement après succès de tous les jobs sur main, publication dans GitHub Container Registry (GHCR) des images scannées, tag SHA du commit. Aucun secret cloud nécessaire. La publication ne signifie pas un déploiement cloud.
-- Déploiement cible : Minikube local ou infrastructure européenne à fournir. SonarQube local à exécuter avec son propre token. Ne pas exposer un runner self-hosted à des Pull Requests publiques.
+- Déploiement cible : Minikube local ou infrastructure européenne à fournir. SonarCloud intégré à GitHub Actions; renseigner le secret et les clés de projet selon docs/08-sonarqube.md. Ne pas exposer un runner self-hosted à des Pull Requests publiques.
 ## Incident initial
 Run 46855239055 : frontend OK, PostgreSQL OK, collecte Pytest KO (ModuleNotFoundError: app). Correction : pythonpath=. et python -m pytest. Vérifier le prochain run, ne pas annoncer un résultat avant sa conclusion.
 ## Actions humaines

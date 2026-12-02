@@ -15,5 +15,5 @@ Transcription synthétique des trois photos de la grille, 11 critères. Les poin
 | Oral structuré adapté à l'auditoire | 1 | docs/05-soutenance.md | répétition 20 min et questions |
 | Total | 20 | | |
 ## Preuve CI de référence
-Run 46857987493 : 17 tests backend, 2 frontend réussis, 94,33% couverture Python hors tests, SAST/SCA et scans Trivy HIGH/CRITICAL réussis, préproduction TLS et discovery OIDC réussies. La livraison est volontairement ignorée sur la branche candidate. Pas encore de preuve d'authentification navigateur de bout en bout, de SonarQube, de montée en charge ou de disponibilité Kubernetes.
+Run 46857987493 : 17 tests backend, 2 frontend réussis, 94,33% couverture Python hors tests, SAST/SCA et scans Trivy HIGH/CRITICAL réussis, préproduction TLS et discovery OIDC réussies. La livraison est volontairement ignorée sur la branche candidate. Pas encore de preuve d'authentification navigateur de bout en bout, de SonarCloud, de montée en charge ou de disponibilité Kubernetes.
 Lien : https://github.com/Oumou2002/individuel/actions/runs/46857987493

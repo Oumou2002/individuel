@@ -13,7 +13,7 @@ Entreprise fictive: boutique, fanzine, recommandations, espace communautaire, mo
 | KPI | Calcul / mesure | Cible | Action en cas d'écart |
 |---|---|---|---|
 | Couverture | lignes exécutées/lignes mesurables, pytest-cov | >=80% | ajouter tests sur branches non couvertes |
-| Duplication | lignes dupliquées/lignes analysées, SonarQube | <=3% | extraire logique commune sans sur-abstraction |
+| Duplication | lignes dupliquées/lignes analysées, SonarCloud | <=3% | extraire logique commune sans sur-abstraction |
 | Vulnérabilités hautes/critiques ouvertes | nombre, pip-audit/Trivy après triage | 0 non acceptée | bloquer livraison et corriger |
 | Latence p95 | 95e percentile GET catalogue, JMeter à 50 utilisateurs, 2 min | <=500 ms | profilage, index, pool, tests répétés |
 Mesurer à chaque MR pour les trois premiers, à chaque release pour la latence. Conserver les rapports, comparer tendances et traiter dette dans backlog. Cibles, pas résultats observés.

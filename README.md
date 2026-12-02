@@ -19,7 +19,7 @@ docker compose exec -T db psql -U app -d petite_maison < database/cart.sql
 ```
 (adapter utilisateur/base, utiliser Git Bash pour redirection). Pour ancien volume Keycloak sans realm importé, vérifier le realm et les clients avant toute suppression; sauvegarder avant reset.
 ## Tests
-Dans backend: pip install -r requirements-dev.txt ; pytest -m "not integration". Tests d'intégration: définir DATABASE_URL vers une base de test initialisée avec init.sql et cart.sql, puis pytest --cov=app --cov-report=xml. Actions crée sa propre base. Les tests ne prouvent pas encore l'OIDC réel. Sonar scanner: lancer depuis la racine après couverture, renseigner SONAR_HOST_URL et SONAR_TOKEN hors Git. Gate proposé: couverture >=80%, duplication <=3%, aucun finding haut/critique non accepté. Voir Actions pour résultats.
+Dans backend: pip install -r requirements-dev.txt ; pytest -m "not integration". Tests d'intégration: définir DATABASE_URL vers une base de test initialisée avec init.sql et cart.sql, puis pytest --cov=app --cov-report=xml. Actions crée sa propre base. Les tests ne prouvent pas encore l'OIDC réel. SonarCloud analyse les rapports de couverture dans GitHub Actions. Configurer SONAR_TOKEN, SONAR_ORGANIZATION et SONAR_PROJECT_KEY selon docs/08-sonarqube.md. Cibles: couverture Python >=80%, duplication <=3%, aucun finding haut/critique non accepté. Voir Actions pour résultats.
 ## CI/CD et déploiement
 [Pipeline et étapes de livraison](docs/06-ci-cd.md), [preuves réelles](docs/07-preuves-ci.md). La livraison GHCR est déclenchée sur main uniquement si tous les contrôles réussissent. La préproduction CI est temporaire, pas une production permanente. Voir kubernetes/README.md pour Minikube. Pour la mise à niveau Keycloak 24 vers 26, sauvegarder l'ancien volume et exporter le realm avant toute migration; ne pas supprimer un volume contenant des données importantes.
 ## Documentation
@@ -33,5 +33,5 @@ Dans backend: pip install -r requirements-dev.txt ; pytest -m "not integration".
 ## Limites
 Configuration de laboratoire non validée en exécution lors de la rédaction. Keycloak start-dev/H2 et certificat auto-signé ne sont pas de production; mise à niveau et configuration production nécessaires. GitHub Actions actif; consulter les résultats récents. Lockfile npm à générer et versionner. Laboratoire Kubernetes complet et plan JMeter fournis, à exécuter. Résultats Sonar/charge à collecter. Le pipeline GitLab historique est conservé à titre d'archive et non utilisé par GitHub.
 
-## Grille et SonarQube
-[Guide SonarQube local et CI](docs/08-sonarqube.md) · [Matrice de conformité sur 20](docs/09-grille-evaluation.md). Le job SonarQube est optionnel tant que le serveur reste local; effectuer la validation locale avant fusion. Pour importer la couverture, utiliser scripts/normalize_coverage.py.
+## Grille et SonarCloud
+[Connexion SonarCloud et CI](docs/08-sonarqube.md) · [Matrice de conformité sur 20](docs/09-grille-evaluation.md). SonarCloud remplace le serveur local. La livraison GHCR exige un Quality Gate réussi; renseigner le secret et les deux variables GitHub avant de relancer la PR.
