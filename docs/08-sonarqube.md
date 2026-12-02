@@ -14,11 +14,14 @@ Le plan Free utilise le Quality Gate disponible par défaut; les gates personnal
 ## KPI et preuves
 | Indicateur | Cible proposée | Dernier résultat |
 |---|---|---|
-| Couverture Python hors tests | >=80% | 94,33% sur 8746622 |
-| Duplication SonarCloud | <=3% | à mesurer |
-| Vulnérabilités hautes/critiques non traitées | 0 | scans CI précédents réussis; SonarCloud à exécuter |
+| Couverture Python hors tests | >=80% | 94,33% sur 50d8ee7 |
+| Duplication SonarCloud (nouveau code) | <=3% | 0,0% |
+| Vulnérabilités hautes/critiques non traitées | 0 | scans CI réussis; 1 avis retiré classé Info à revoir |
 | Latence p95 catalogue (50 utilisateurs) | <=500 ms | JMeter à exécuter |
-Compléments: taux de tests réussis, hotspots revus (100% visés). SonarCloud importe la couverture, il n'exécute pas les tests. La couverture globale n'est pas encore mesurée.
+Compléments: taux de tests réussis, hotspots revus (100% visés). SonarCloud importe la couverture, il n'exécute pas les tests. La couverture du nouveau code est de 96,0 % (Quality Gate OK), distincte de la couverture globale du projet.
 ## Remédiation
 Pour chaque finding: règle, fichier, risque, gravité, responsable, échéance, correction, nouveau scan et preuve. Revoir les hotspots avec le RSSI. Un hotspot n'est pas une vulnérabilité confirmée. Conserver les captures avant/après, le commit et la date. Ne pas masquer les alertes.
 Documentation officielle : https://docs.sonarsource.com/sonarqube-cloud/getting-started/github
+
+## Résultat de la PR #1
+Le 2 décembre 2026, le run 46863182913 confirme 35 tests réussis (17 Python, 18 React), 96,0 % de couverture du nouveau code, duplication 0,0 %, Quality Gate OK. La remédiation a amélioré la couverture de 45,11 points sans abaisser le seuil ni exclure de code métier. Le signal Picomatch de sévérité Info fait l'objet d'une revue documentée (avis retiré), pas d'une correction fictive.

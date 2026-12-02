@@ -29,3 +29,11 @@ Authentification et envoi de l'analyse réussis; Quality Gate FAILED. La résolu
 ## SonarCloud – preuve du Quality Gate initial (84c6c5f)
 Capture PR Summary fournie le 2 décembre 2026 : couverture du nouveau code 50,89 % (seuil 80 %, 175 nouvelles lignes à couvrir), duplication 0 %, nouvelles anomalies 0, hotspots 0, 1 risque de dépendance affiché. Une seule condition du gate en échec : couverture. Le risque de dépendance reste à identifier dans Dependency risks, même s'il ne bloque pas ce gate.
 Remédiation : tests de comportement React (catalogue, panier, connexion/déconnexion, erreurs, quantités, API et configuration OIDC), sans exclusions de code métier. Réexécuter la CI, comparer la couverture du nouveau code et le Quality Gate; distinguer le résultat SonarCloud de la couverture Python. Les tests frontend utilisent des mocks, le parcours réel Keycloak reste à valider.
+
+## Exécution 46863182913 – 50d8ee7 – Quality Gate validé
+- 17 tests backend réussis; couverture Python 94,33 %.
+- 18 tests frontend réussis; couverture des lignes Vitest 100 %, branches 97,95 %.
+- SonarCloud (nouveau code de la PR) : couverture 96,0 % (seuil 80 %), duplication 0,0 % (seuil 3 %), Quality Gate OK. Gain de 45,11 points de couverture par rapport à la première analyse (50,89 %).
+- Bandit, pip-audit, npm audit complet, Trivy backend/frontend et préproduction HTTPS réussis. Livraison GHCR ignorée sur la branche candidate, comme prévu.
+- Risque résiduel affiché par SonarCloud : picomatch 4.0.7, CVE-2026-112366, sévérité Info, dépendance transitive de développement; avis GHSA-fc5q-39xc-vjpf retiré car il ne s'agit pas d'un problème de sécurité. Revue documentée dans docs/04-risques-remediation.md. Aucune exclusion ni dérogation au Quality Gate; statut SonarCloud à valider manuellement.
+- Source CI : https://github.com/Oumou2002/individuel/actions/runs/46863182913 ; SonarCloud : https://sonarcloud.io/dashboard?id=Oumou2002_individuel&pullRequest=1
