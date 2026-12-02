@@ -1,13 +1,21 @@
-# Expérimentation Kubernetes (Minikube)
-Le manifeste app.yaml déploie les composants applicatifs, pas encore PostgreSQL ni Keycloak. Pour ce bac à sable, fournir une base et un serveur OIDC joignables depuis le cluster; ne pas employer localhost dans les URL internes. Le navigateur doit pouvoir joindre l'issuer OIDC public. Pour l'expérimentation API catalogue seule, OIDC peut rester inutilisé.
-1. minikube start
-2. minikube addons enable metrics-server
-3. minikube image build -t petite-maison-api:local backend
-4. minikube image build -t petite-maison-web:local frontend
-5. Créer un fichier local non versionné avec DATABASE_URL, OIDC_ISSUER, OIDC_JWKS_URL, OIDC_AUDIENCE; puis kubectl create secret generic backend-config --from-env-file=.env.kube
-6. kubectl apply -f kubernetes/app.yaml
-7. kubectl get pods,svc,hpa ; kubectl rollout status deployment/backend
-8. kubectl port-forward svc/backend 8000:8000 ; tester /health, /ready et /api/products
-9. kubectl scale deployment/backend --replicas=3 ; kubectl get pods ; supprimer un pod et observer son remplacement.
-10. kubectl logs -l app=backend --prefix ; kubectl top pods.
-Preuves à collecter: état Ready, requêtes réussies, remplacement de pod, mesures CPU. Limites: mono-nœud, HPA sans garantie de HA, pas de déploiement complet ni ingress TLS à ce stade. HTTPS est configuré dans Compose; ne pas prétendre avoir testé Kubernetes avant exécution.
+# Expérimentation Kubernetes – laboratoire complet
+Minikube local (Docker Desktop), application React/FastAPI, PostgreSQL (PVC), Keycloak de laboratoire et Nginx TLS via port-forward. La base conserve les données; Keycloak start-dev utilise un stockage éphémère, non production. Aucun accès public.
+Depuis la racine dans Git Bash (vérifier le contexte kubectl avant de créer des ressources):
+```bash
+minikube start --cpus=4 --memory=6144
+minikube addons enable metrics-server
+minikube image build -t petite-maison-api:local backend
+minikube image build -t petite-maison-web:local frontend
+kubectl config current-context
+bash scripts/deploy-k8s-lab.sh
+kubectl -n petite-maison-lab port-forward svc/gateway 8443:8443
+```
+Arrêter Compose avant d'utiliser le port 8443. Ouvrir https://localhost:8443, accepter uniquement le certificat du laboratoire, inscrire un compte et tester le panier. Dans un autre terminal Git Bash: bash scripts/smoke.sh.
+Le script refuse de recréer un namespace existant afin de préserver les données. Pour mettre à jour les images locales, reconstruire et kubectl -n petite-maison-lab rollout restart deployment/backend deployment/frontend.
+## Preuves d'expérimentation
+- kubectl -n petite-maison-lab get pods,svc,pvc,hpa
+- kubectl -n petite-maison-lab top pods
+- kubectl -n petite-maison-lab logs -l app=backend --prefix
+- kubectl -n petite-maison-lab delete pod <nom-pod-backend> ; observer la recréation, vérifier le catalogue.
+- Test de charge JMeter et comparaison p95; HPA réagit à CPU si metrics-server opérationnel.
+Limites: mono-nœud, DB non redondée, IAM non persistant, pas de production, pas de certificat public, port-forward. Nettoyage volontaire uniquement après sauvegarde: supprimer le namespace détruit les données du laboratoire.

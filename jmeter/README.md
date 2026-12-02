@@ -1,2 +1,8 @@
 # Charge JMeter
-Dans JMeter créer un Thread Group, HTTP Request GET /api/products, HTTP Request Defaults (https, localhost, 8443), Duration 120 secondes, ramp-up 20 secondes, utilisateurs 10 puis 25, 50, 100. Ajouter Response Assertion 200 et Aggregate Report en préparation; en mesure non GUI: jmeter -n -t catalogue.jmx -l results/50.jtl -e -o results/report-50. Créer catalogue.jmx depuis le plan configuré dans JMeter. Pour le certificat auto-signé, importer le certificat local dans un truststore Java de laboratoire; ne pas désactiver la validation TLS en production. Noter CPU/RAM, débit, p95, taux erreur, jeu de données et version du commit. Ne pas viser un système tiers. Cible p95 <=500 ms à 50 utilisateurs, erreurs <1% comme garde-fou. Aucun résultat réel n'est fourni.
+Le plan catalogue.jmx est paramétrable : utilisateurs (50), ramp-up (20 s), durée (120 s), host (localhost), port (8443) et protocole (https). Cible uniquement le laboratoire autorisé.
+Depuis la racine, Git Bash :
+```bash
+mkdir -p jmeter/results
+jmeter -n -t jmeter/catalogue.jmx -Jusers=50 -Jramp=20 -Jduration=120 -l jmeter/results/50.jtl -e -o jmeter/results/report-50
+```
+Ouvrir jmeter/results/report-50/index.html. Relancer avec 10, 25, 100 utilisateurs et un chemin de rapport distinct. Certificat auto-signé uniquement pour laboratoire; importer certs/tls.crt dans un truststore Java si nécessaire. Mesurer p95, débit, erreur; garde-fou <1% erreurs, cible p95 <=500 ms à 50 utilisateurs. Noter configuration, jeu de données et commit. Le plan mesure GET catalogue, pas le parcours authentifié. Résultats à collecter, aucun résultat simulé.
