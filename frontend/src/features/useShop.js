@@ -40,14 +40,15 @@ export function useShop() {
   }
   useEffect(() => {
     let active = true
-    loadProducts()
+    void loadProducts()
     authReady.then(ok => {
       if (!active) return
       setSession(ok ? 'authenticated' : 'guest')
       if (ok) {
         setManager(Boolean(auth.tokenParsed?.realm_access?.roles?.includes('order-manager')))
-        loadCart()
+        return loadCart()
       }
+      return undefined
     }).catch(() => { if (active) { setSession('error'); setError('Authentification indisponible. Réessayez.') } })
     function expire() {
       auth.clearToken?.()
