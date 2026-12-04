@@ -302,6 +302,21 @@ jobs:
           else
             echo "Quality Gate details unavailable; consult SonarCloud dashboard."
           fi
+      - name: Report unresolved SonarCloud issues
+        if: always() && !cancelled()
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          if [ -z "$SONAR_TOKEN" ] || [ -z "$SONAR_PROJECT_KEY" ]; then exit 0; fi
+          args=(--data-urlencode "componentKeys=$SONAR_PROJECT_KEY" --data-urlencode "resolved=false" --data-urlencode "ps=100")
+          if [ -n "$PR_NUMBER" ]; then args+=(--data-urlencode "pullRequest=$PR_NUMBER"); fi
+          if curl --silent --show-error --fail --max-time 30 --user "$SONAR_TOKEN:" --get "https://sonarcloud.io/api/issues/search" "${args[@]}" -o sonar-issues.json; then
+            jq -r '.issues[]? | [.type,.severity,.rule,.component,(.line // 0),.message] | @tsv' sonar-issues.json
+          else
+            echo "Issue details unavailable."
+          fi
   release:
     if: >-
       always() && !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' &&
