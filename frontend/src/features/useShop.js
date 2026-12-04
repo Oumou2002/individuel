@@ -28,8 +28,8 @@ export function useShop() {
   }
   async function loadCart() {
     setCartState('loading')
-    try { setCart(await request('/api/cart', {}, true)); setCartState('ready') }
-    catch (e) { setCartState('error'); setError(errorText(e)) }
+    try { setCart(await request('/api/cart', {}, true)); setCartState('ready'); return true }
+    catch (e) { setCartState('error'); setError(errorText(e)); return false }
   }
   async function loadOrders(admin = false) {
     const update = admin ? setAdminOrders : setOrders
@@ -49,7 +49,14 @@ export function useShop() {
         loadCart()
       }
     }).catch(() => { if (active) { setSession('error'); setError('Authentification indisponible. Réessayez.') } })
-    return () => { active = false }
+    function expire() {
+      auth.clearToken?.()
+      setSession('guest'); setManager(false); setCart(EMPTY); setOrders([]); setAdminOrders([])
+      setCartState('idle'); setOrderState('idle'); setAdminState('idle'); setNotice('')
+      setError('Votre session a expiré. Reconnectez-vous.')
+    }
+    window.addEventListener('shop:session-expired', expire)
+    return () => { active = false; window.removeEventListener('shop:session-expired', expire) }
   }, [])
 
   const login = () => auth.login().catch(e => setError(errorText(e)))
@@ -68,8 +75,8 @@ export function useShop() {
       await request('/api/cart/' + id, quantity === 0
         ? { method: 'DELETE' }
         : { method: 'PUT', body: JSON.stringify({ quantity }) }, true)
-      await loadCart()
-      if (message) setNotice(message)
+      const refreshed = await loadCart()
+      if (message && refreshed) setNotice(message)
     })
   }
   function add(product, quantity = 1) {

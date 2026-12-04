@@ -14,3 +14,7 @@ docker compose up -d --build frontend
 Start-Process "https://localhost:8443"
 ```
 Si le projet n'est pas démarré, docker compose up -d --build. Ne pas utiliser down -v. 
+
+## Thème Keycloak
+Thème login hérité de keycloak.v2, sans réimplémenter les formulaires. Docker et Minikube montent les fichiers du thème. Pour un realm déjà existant, redémarrer le service Keycloak, ouvrir la console admin du realm petite-maison, Realm settings > Themes > Login theme > petite-maison > Save. Ne pas supprimer les volumes. Un realm neuf importe automatiquement loginTheme.
+La recette Playwright utilise Ubuntu 24.04 et installe Chromium avec dépendances. Tests navigateur encore à valider sur cette branche. Les pages sont séparées, mais chargées ensemble (pas de promesse de lazy loading). Pas de Tailwind/TanStack ajoutés : CSS et React natifs limitent le risque de dépendances. Tests de performance et RGAA complets, drawer panier, lint et lockfile restent à finaliser si non validés par CI.

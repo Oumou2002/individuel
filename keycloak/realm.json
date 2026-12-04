@@ -43,5 +43,7 @@
         "description": "Gestion des statuts de commandes du laboratoire"
       }
     ]
-  }
+  },
+  "loginTheme": "petite-maison",
+  "displayName": "La Petite Maison de l’Épouvante"
 }

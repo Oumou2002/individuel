@@ -38,6 +38,7 @@ services:
       KC_PROXY_HEADERS: xforwarded
     volumes:
       - ./keycloak/realm.json:/opt/keycloak/data/import/realm.json:ro
+      - ./keycloak/themes/petite-maison:/opt/keycloak/themes/petite-maison:ro
       - keycloak_data:/opt/keycloak/data
   gateway:
     image: nginx:alpine

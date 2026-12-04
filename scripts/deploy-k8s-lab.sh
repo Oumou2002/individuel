@@ -31,6 +31,7 @@ fi
 kubectl -n "$ns" create secret tls lab-tls --cert=certs/tls.crt --key=certs/tls.key
 kubectl -n "$ns" create configmap db-init --from-file=01-products.sql=database/init.sql --from-file=02-cart.sql=database/cart.sql --from-file=03-orders.sql=database/orders.sql
 kubectl -n "$ns" create configmap keycloak-realm --from-file=realm.json=keycloak/realm.json
+kubectl -n "$ns" create configmap keycloak-theme --from-file=theme.properties=keycloak/themes/petite-maison/login/theme.properties --from-file=petite-maison.css=keycloak/themes/petite-maison/login/resources/css/petite-maison.css
 kubectl -n "$ns" create configmap gateway-conf --from-file=default.conf=gateway/nginx.conf
 kubectl -n "$ns" apply -f kubernetes/lab.yaml -f kubernetes/app.yaml
 for app in db keycloak backend frontend gateway; do

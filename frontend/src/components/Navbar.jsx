@@ -16,7 +16,7 @@ export default function Navbar({ cartCount, authenticated, onLogin, onLogout, ma
       </nav>
       <div className="header-actions">
         <Link to="/boutique" aria-label="Rechercher" className="icon-button search-link"><Icon name="search"/></Link>
-        <button className="account-button" onClick={authenticated ? onLogout : onLogin}><Icon name="user"/><span>{authenticated ? 'Déconnexion' : 'Connexion'}</span></button>
+        <button className="account-button" aria-label={authenticated ? 'Déconnexion' : 'Connexion'} onClick={authenticated ? onLogout : onLogin}><Icon name="user"/><span>{authenticated ? 'Déconnexion' : 'Connexion'}</span></button>
         <Link to="/panier" className="bag-link" aria-label={'Panier (' + cartCount + ')'}><Icon name="bag"/><span className="count">{cartCount}</span></Link>
       </div>
     </div>
