@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useRoute } from '../router'
 import { Icon } from './ui'
-export default function Navbar({ cartCount, authenticated, onLogin, onLogout, manager }) {
+export default function Navbar({ cartCount, authenticated, sessionLoading, onLogin, onLogout, manager }) {
   const [open, setOpen] = useState(false)
   const { path } = useRoute()
   const links = [{ to: '/', label: 'Accueil' }, { to: '/boutique', label: 'Boutique' }, { to: '/compte/commandes', label: 'Mes commandes' }]
@@ -16,7 +16,7 @@ export default function Navbar({ cartCount, authenticated, onLogin, onLogout, ma
       </nav>
       <div className="header-actions">
         <Link to="/boutique" aria-label="Rechercher" className="icon-button search-link"><Icon name="search"/></Link>
-        <button className="account-button" aria-label={authenticated ? 'Déconnexion' : 'Connexion'} onClick={authenticated ? onLogout : onLogin}><Icon name="user"/><span>{authenticated ? 'Déconnexion' : 'Connexion'}</span></button>
+        <button className="account-button" disabled={sessionLoading} aria-label={authenticated ? 'Déconnexion' : 'Connexion'} onClick={authenticated ? onLogout : onLogin}><Icon name="user"/><span>{authenticated ? 'Déconnexion' : 'Connexion'}</span></button>
         <Link to="/panier" className="bag-link" aria-label={'Panier (' + cartCount + ')'}><Icon name="bag"/><span className="count">{cartCount}</span></Link>
       </div>
     </div>

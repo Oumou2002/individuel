@@ -13,7 +13,7 @@ export default function ProductCard({ product, onAdd, busy, quantity = 0 }) {
       <h3><Link to={'/produits/' + product.id}>{product.name}</Link></h3>
       <p className="description">{product.description}</p>
       <div className="product-bottom"><strong>{money(product.price)}</strong>
-        <button type="button" className="button small" disabled={busy || quantity >= Math.min(product.stock, 99)} onClick={() => onAdd(product)}><Icon name="bag"/> Ajouter<span className="sr-only"> {product.name}</span></button>
+        <button type="button" className="button small" aria-label={'Ajouter ' + product.name} disabled={busy || quantity >= Math.min(product.stock, 99)} onClick={() => onAdd(product)}><Icon name="bag"/> Ajouter</button>
       </div>
     </div>
   </article>

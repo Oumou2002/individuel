@@ -29,7 +29,7 @@ function Screen({ shop }) {
 function Store() {
   const shop = useShop()
   return <><a className="skip-link" href="#main-content">Aller au contenu</a>
-    <Navbar cartCount={cartCount(shop.cart.items)} authenticated={shop.session === 'authenticated'} onLogin={shop.login} onLogout={shop.logout} manager={shop.manager}/>
+    <Navbar cartCount={cartCount(shop.cart.items)} authenticated={shop.session === 'authenticated'} sessionLoading={shop.session === 'loading'} onLogin={shop.login} onLogout={shop.logout} manager={shop.manager}/>
     {(shop.error || shop.notice) && <div className="feedback container"><div className={'message ' + (shop.error ? 'error' : 'success')} role={shop.error ? 'alert' : 'status'}><span>{shop.error || shop.notice}</span>{!shop.error && shop.notice.includes('ajouté au panier') && <Link to="/panier">Voir le panier</Link>}<button className="icon-button" aria-label="Fermer le message" onClick={shop.dismiss}><Icon name="close"/></button></div></div>}
     <main id="main-content" tabIndex={-1}><Screen shop={shop}/></main><Footer/></>
 }

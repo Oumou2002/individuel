@@ -1,0 +1,87 @@
+:root {
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  color:#29453E;
+  background:#F5F1E8;
+  font-synthesis:none;
+  --paper:#F5F1E8;
+  --surface:#FFFEFA;
+  --ink:#29453E;
+  --muted:#586C65;
+  --sage:#DDEAE1;
+  --line:#D4DAD3;
+  --silver:#B5B4BD;
+  --accent:#43B987;
+  --primary:#216B52;
+  --radius:18px;
+  --shadow:0 12px 36px #29453E12
+}
+
+* {
+  box-sizing:border-box
+}
+body {
+  margin:0;
+  min-width:320px
+}
+a {
+  color:inherit;
+  text-decoration:none
+}
+button,input,select {
+  font:inherit
+}
+button,.button {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  min-height:44px;
+  padding:12px 20px;
+  border:1px solid var(--primary);
+  border-radius:11px;
+  background:var(--primary);
+  color:#FFFEFA;
+  font-weight:650;
+  cursor:pointer;
+  text-align:center;
+  transition:background .18s,transform .18s
+}
+button:hover,.button:hover {
+  background:#185540
+}
+button:disabled {
+  opacity:.55;
+  cursor:not-allowed
+}
+button.secondary,.button.secondary {
+  background:var(--surface);
+  color:var(--primary);
+  border-color:#9FB4A8
+}
+button.secondary:hover,.button.secondary:hover {
+  background:var(--sage)
+}
+.small {
+  padding:10px 12px;
+  font-size:.88rem
+}
+.icon {
+  width:21px;
+  height:21px;
+  flex-shrink:0
+}
+.icon-button,.account-button,.text-button {
+  background:transparent;
+  color:var(--ink);
+  border:0;
+  padding:8px;
+  min-width:44px;
+  min-height:44px
+}
+.icon-button:hover,.account-button:hover,.text-button:hover {
+  background:var(--sage)
+}
+.text-button {
+  color:var(--primary);
+  text-decoration:underline
+}

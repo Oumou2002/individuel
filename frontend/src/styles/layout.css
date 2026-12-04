@@ -1,0 +1,92 @@
+.container {
+  width:min(100% - 48px,1280px);
+  margin-inline:auto
+}
+.header {
+  position:sticky;
+  top:0;
+  z-index:10;
+  background:var(--surface);
+  border-bottom:1px solid var(--line)
+}
+.announcement {
+  background:#DCE8DF;
+  text-align:center;
+  padding:8px 12px;
+  font-size:.75rem;
+  letter-spacing:.045em;
+  font-weight:600
+}
+.header-inner {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:20px;
+  min-height:80px
+}
+.brand {
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  font-family:Georgia,serif;
+  font-size:1.2rem;
+  font-weight:bold;
+  line-height:1.1;
+  white-space:nowrap
+}
+.brand small {
+  display:block;
+  font:600 .57rem/1.6 system-ui;
+  letter-spacing:.19em
+}
+.brand-mark {
+  display:grid;
+  place-items:center;
+  background:var(--sage);
+  border:1px solid #BCD0C1;
+  color:var(--primary);
+  width:40px;
+  height:40px;
+  border-radius:12px
+}
+.nav,.header-actions {
+  display:flex;
+  align-items:center;
+  gap:18px
+}
+.nav a {
+  font-size:.9rem;
+  font-weight:600;
+  color:var(--muted);
+  padding:12px 2px;
+  white-space:nowrap
+}
+.nav a[aria-current=page] {
+  color:var(--primary);
+  box-shadow:inset 0 -2px var(--primary)
+}
+.header-actions {
+  gap:4px
+}
+.account-button {
+  font-size:.82rem
+}
+.bag-link {
+  display:flex;
+  align-items:center;
+  gap:4px;
+  padding:9px;
+  min-height:44px
+}
+.count {
+  background:var(--sage);
+  border-radius:50%;
+  min-width:24px;
+  padding:3px;
+  text-align:center;
+  font-size:.75rem;
+  font-weight:700
+}
+.mobile-toggle {
+  display:none
+}
