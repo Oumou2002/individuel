@@ -11,11 +11,11 @@ export function ProductGrid({ shop, products }) {
 }
 export function Home({ shop }) {
   return <div className="container home">
-    <section className="hero"><div className="hero-copy"><p className="eyebrow">LE CABINET DES CURIOSITÉS</p><h1>L’étrange a trouvé<br/>sa maison.</h1><p>Explorez des univers singuliers, des figurines à collectionner aux films cultes et aux jeux fantastiques.</p><ButtonLink to="/boutique">Explorer la boutique <Icon name="arrow"/></ButtonLink><p className="hero-note">Une sélection pour les passionnés d’imaginaire.</p></div><img src="/images/collection.svg" width="760" height="580" alt="Illustration d’un cabinet de curiosités fantastiques" fetchPriority="high"/></section>
+    <section className="hero hero-photo"><img className="hero-art" src="/images/hero-cinema-v2.webp" width="620" height="232" alt="" fetchPriority="high"/><div className="hero-copy"><p className="eyebrow">LE CABINET DES CURIOSITÉS</p><h1>L’étrange a trouvé<br/>sa maison.</h1><p>Explorez des univers singuliers, des figurines à collectionner aux films cultes et aux jeux fantastiques.</p><ButtonLink to="/boutique">Explorer la boutique <Icon name="arrow"/></ButtonLink><p className="hero-note">Une sélection pour les passionnés d’imaginaire.</p></div></section>
     <section className="section"><div className="section-heading"><div><p className="eyebrow">NOS UNIVERS</p><h2>À chacun sa collection</h2></div><Link to="/boutique">Tout explorer <Icon name="arrow"/></Link></div>
       <div className="category-grid">{categories.map(c => <Link key={c.name} to={'/boutique/' + encodeURIComponent(c.name)} className="category-card"><img src={c.image} alt="" width="640" height="480" loading="lazy"/><div><h3>{c.name}</h3><p>{c.description}</p></div><Icon name="arrow"/></Link>)}</div>
     </section>
-    <section className="section"><div className="section-heading"><div><p className="eyebrow">LA SÉLECTION</p><h2>Objets à découvrir</h2></div><Link to="/boutique">Voir la boutique <Icon name="arrow"/></Link></div>
+    <section className="section"><div className="section-heading"><div><p className="eyebrow">LA SÉLECTION</p><h2>Sélection collector</h2></div><Link to="/boutique">Voir la boutique <Icon name="arrow"/></Link></div>
       {shop.catalogueState === 'loading' ? <Loading/> : shop.catalogueState === 'error' ? <button onClick={shop.loadProducts}>Réessayer</button> : <ProductGrid shop={shop} products={shop.products.slice(0, 4)}/>}
     </section><div className="info-strip"><Icon name="spark"/><span>Collections singulières</span><Icon name="bag"/><span>Panier sauvegardé</span><Icon name="check"/><span>Commande simulée et sécurisée</span></div>
   </div>

@@ -8,9 +8,9 @@
   align-items:center;
   gap:12px;
   padding:10px 14px;
-  border:1px solid #9DB8A6;
+  border:1px solid #C0C9B9;
   border-radius:12px;
-  background:#E0F2E6;
+  background:#EFF3EA;
   margin-top:10px;
   box-shadow:var(--shadow)
 }
@@ -27,7 +27,7 @@
   font-weight:600
 }
 .footer {
-  background:#E1E9E0;
+  background:#F1E9E6;
   border-top:1px solid var(--line);
   padding:38px 0 20px
 }
@@ -50,7 +50,7 @@
   margin:6px 0
 }
 .copyright {
-  border-top:1px solid #BCCEC0;
+  border-top:1px solid #DDD1CD;
   margin-top:28px;
   padding-top:16px;
   color:var(--muted);
@@ -79,7 +79,7 @@
   top:12px
 }
 :focus-visible {
-  outline:3px solid #216B52;
+  outline:3px solid #893E48;
   outline-offset:3px
 }
 main:focus {

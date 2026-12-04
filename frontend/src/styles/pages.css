@@ -22,7 +22,7 @@
   border:1px solid var(--line);
   border-radius:var(--radius);
   padding:22px;
-  box-shadow:0 4px 18px #29453E08
+  box-shadow:0 4px 18px #392E3008
 }
 .filters {
   align-self:start;
@@ -42,7 +42,7 @@ input:not([type=checkbox]),select {
   min-width:0;
   width:100%;
   min-height:44px;
-  border:1px solid #A8B6AD;
+  border:1px solid #B9A6A7;
   background:var(--surface);
   color:var(--ink);
   border-radius:9px;
@@ -75,7 +75,7 @@ input[type=checkbox] {
 .search-field {
   display:flex;
   align-items:center;
-  border:1px solid #A8B6AD;
+  border:1px solid #B9A6A7;
   background:var(--surface);
   border-radius:10px;
   padding-left:12px;
@@ -220,8 +220,8 @@ input[type=checkbox] {
   border-radius:50%;
   width:30px;
   height:30px;
-  background:#E5E3E9;
-  color:#58606A
+  background:#EAE4E2;
+  color:#6D6061
 }
 .tracking .complete span {
   background:var(--primary);

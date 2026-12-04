@@ -10,7 +10,7 @@
   border-bottom:1px solid var(--line)
 }
 .announcement {
-  background:#DCE8DF;
+  background:#F1E5E5;
   text-align:center;
   padding:8px 12px;
   font-size:.75rem;
@@ -43,7 +43,7 @@
   display:grid;
   place-items:center;
   background:var(--sage);
-  border:1px solid #BCD0C1;
+  border:1px solid #DEC6C8;
   color:var(--primary);
   width:40px;
   height:40px;
@@ -90,3 +90,7 @@
 .mobile-toggle {
   display:none
 }
+
+.header {background:#FFFFFF;}
+.announcement {background:#F3E8E7;color:#71313D;}
+.brand-mark {background:#F4E8E8;color:#893E48;}

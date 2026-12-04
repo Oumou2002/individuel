@@ -1,13 +1,13 @@
-html,body,.login-pf,.login-pf body{background:#F5F1E8!important;color:#29453E!important;background-image:none!important}
-.pf-v5-c-login,.pf-v5-c-login__container{background:none!important;color:#29453E!important}
-.pf-v5-c-login__main,.card-pf{background:#FFFEFA!important;border:1px solid #D4DAD3!important;border-radius:22px!important;box-shadow:0 12px 40px #29453E18!important;color:#29453E!important}
-#kc-header-wrapper{font-family:Georgia,serif!important;color:#216B52!important;font-weight:600!important;letter-spacing:0!important;text-transform:none!important}
-#kc-page-title{font-family:Georgia,serif;color:#29453E!important}
-.pf-v5-c-button.pf-m-primary{background:#216B52!important;color:#FFFEFA!important;border-radius:10px!important}
-.pf-v5-c-button.pf-m-primary:hover{background:#185540!important}
-.pf-v5-c-form-control{background:#FFFEFA!important;border-radius:8px!important;color:#29453E!important;--pf-v5-c-form-control--after--BorderBottomColor:#A8B6AD}
-.pf-v5-c-form__label,.pf-v5-c-form__label-text,.pf-v5-c-login__main-footer-band{color:#29453E!important}
-a,.pf-v5-c-button.pf-m-link{color:#216B52!important}
-.pf-v5-c-login__main-footer-band{background:#DDEAE1!important}
+html,body,.login-pf,.login-pf body{background:#FAF8F5!important;color:#392E30!important;background-image:none!important}
+.pf-v5-c-login,.pf-v5-c-login__container{background:none!important;color:#392E30!important}
+.pf-v5-c-login__main,.card-pf{background:#FFFFFF!important;border:1px solid #E5DAD8!important;border-radius:22px!important;box-shadow:0 12px 40px #392E3018!important;color:#392E30!important}
+#kc-header-wrapper{font-family:Georgia,serif!important;color:#893E48!important;font-weight:600!important;letter-spacing:0!important;text-transform:none!important}
+#kc-page-title{font-family:Georgia,serif;color:#392E30!important}
+.pf-v5-c-button.pf-m-primary{background:#893E48!important;color:#FFFFFF!important;border-radius:10px!important}
+.pf-v5-c-button.pf-m-primary:hover{background:#71313D!important}
+.pf-v5-c-form-control{background:#FFFFFF!important;border-radius:8px!important;color:#392E30!important;--pf-v5-c-form-control--after--BorderBottomColor:#B9A6A7}
+.pf-v5-c-form__label,.pf-v5-c-form__label-text,.pf-v5-c-login__main-footer-band{color:#392E30!important}
+a,.pf-v5-c-button.pf-m-link{color:#893E48!important}
+.pf-v5-c-login__main-footer-band{background:#F1E5E5!important}
 .pf-v5-c-alert.pf-m-danger{background:#FFF3D9!important;color:#655121!important}
-:focus-visible{outline:3px solid #216B52!important;outline-offset:3px}
+:focus-visible{outline:3px solid #893E48!important;outline-offset:3px}
