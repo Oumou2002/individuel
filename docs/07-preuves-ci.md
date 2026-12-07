@@ -37,3 +37,12 @@ Remédiation : tests de comportement React (catalogue, panier, connexion/déconn
 - Bandit, pip-audit, npm audit complet, Trivy backend/frontend et préproduction HTTPS réussis. Livraison GHCR ignorée sur la branche candidate, comme prévu.
 - Risque résiduel affiché par SonarCloud : picomatch 4.0.7, CVE-2026-112366, sévérité Info, dépendance transitive de développement; avis GHSA-fc5q-39xc-vjpf retiré car il ne s'agit pas d'un problème de sécurité. Revue documentée dans docs/04-risques-remediation.md. Aucune exclusion ni dérogation au Quality Gate; statut SonarCloud à valider manuellement.
 - Source CI : https://github.com/Oumou2002/individuel/actions/runs/46863182913 ; SonarCloud : https://sonarcloud.io/dashboard?id=Oumou2002_individuel&pullRequest=1
+
+## Exécution 47311130597 — b1d94ad — 4 décembre 2026
+- Backend : 23/23 tests, dont 3 intégrations PostgreSQL; couverture 96,15 %.
+- Frontend : 24/24 tests, couverture lignes 97,67 %; scans de sécurité et builds Docker réussis.
+- SonarCloud : Quality Gate OK, couverture du nouveau code 95,1 %, duplication 0 %, fiabilité, sécurité et maintenabilité A, hotspots revus 100 %.
+- Recette Playwright réelle : connexion OIDC, validation de commande, isolation entre clients, changement de statut, suivi, navigation mobile et chargement du hero réussis. Swagger local et refus anonyme vérifiés.
+- Kubernetes : déploiements Running et PVC Bound, mais test arrêté avant suppression de pod et JMeter : le smoke commun exigeait /docs réservé à Compose. Correction : modes compose/kubernetes séparés, mesure HPA pendant les paliers, seuils de disponibilité et charge contrôlés. Les nouveaux résultats ne sont pas encore disponibles.
+- GHCR : non exécuté avant fusion et validations complètes.
+Source : https://github.com/Oumou2002/individuel/actions/runs/47311130597

@@ -64,6 +64,12 @@ jobs:
         with:
           node-version: '24'
       - run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
+      - name: Export generated lockfile for versioning
+        if: hashFiles('frontend/package-lock.json') != ''
+        run: |
+          if ! git ls-files --error-unmatch package-lock.json >/dev/null 2>&1; then
+            base64 -w 120 package-lock.json | sed 's/^/LOCKFILE_BASE64 /'
+          fi
       - run: npm run test:coverage
       - uses: actions/upload-artifact@v4
         with:

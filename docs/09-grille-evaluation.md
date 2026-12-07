@@ -14,6 +14,6 @@ Transcription synthétique des trois photos de la grille, 11 critères. Les poin
 | Schémas et tableaux lisibles | 1 | Mermaid, matrices | support de soutenance lisible |
 | Oral structuré adapté à l'auditoire | 1 | docs/05-soutenance.md | répétition 20 min et questions |
 | Total | 20 | | |
-## Preuve CI de référence
-Run 46857987493 : 17 tests backend, 2 frontend réussis, 94,33% couverture Python hors tests, SAST/SCA et scans Trivy HIGH/CRITICAL réussis, préproduction TLS et discovery OIDC réussies. La livraison est volontairement ignorée sur la branche candidate. Pas encore de preuve d'authentification navigateur de bout en bout, de SonarCloud, de montée en charge ou de disponibilité Kubernetes.
-Lien : https://github.com/Oumou2002/individuel/actions/runs/46857987493
+## Preuve CI actualisée — 4 décembre 2026
+Run 47311130597 (b1d94ad) : 47 tests frontend/backend réussis, couverture frontend 97,67 %, backend 96,15 %, SonarCloud nouveau code 95,1 %, duplication 0 %, Quality Gate OK. Authentification réelle Keycloak, checkout, isolation des clients, suivi des commandes et mobile vérifiés par Playwright; Swagger local validé. Bandit, pip-audit, npm audit et scans Trivy HIGH/CRITICAL réussis. Le laboratoire Kubernetes a déployé les pods mais sa recette s'est arrêtée avant JMeter (Swagger n'est pas exposé dans le cluster); correctif apporté, résultat à confirmer. GHCR à valider après fusion. Pas de preuve de disponibilité production, de conformité RGAA ni d'autoscaling effectif sans mesures.
+Lien : https://github.com/Oumou2002/individuel/actions/runs/47311130597
