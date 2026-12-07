@@ -46,3 +46,6 @@ Remédiation : tests de comportement React (catalogue, panier, connexion/déconn
 - Kubernetes : déploiements Running et PVC Bound, mais test arrêté avant suppression de pod et JMeter : le smoke commun exigeait /docs réservé à Compose. Correction : modes compose/kubernetes séparés, mesure HPA pendant les paliers, seuils de disponibilité et charge contrôlés. Les nouveaux résultats ne sont pas encore disponibles.
 - GHCR : non exécuté avant fusion et validations complètes.
 Source : https://github.com/Oumou2002/individuel/actions/runs/47311130597
+
+## Verrouillage npm
+Le lockfile généré par le job frontend du run 47778527224 a été récupéré et intégré à Git. Docker et CI utilisent désormais npm ci sans fallback npm install. La revalidation de cette version est nécessaire.

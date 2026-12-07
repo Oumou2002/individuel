@@ -10,7 +10,7 @@ kubectl config current-context
 bash scripts/deploy-k8s-lab.sh
 kubectl -n petite-maison-lab port-forward svc/gateway 8443:8443
 ```
-Arrêter Compose avant d'utiliser le port 8443. Ouvrir https://localhost:8443, accepter uniquement le certificat du laboratoire, inscrire un compte et tester le panier. Dans un autre terminal Git Bash: bash scripts/smoke.sh.
+Arrêter Compose avant d'utiliser le port 8443. Ouvrir https://localhost:8443, accepter uniquement le certificat du laboratoire, inscrire un compte et tester le panier. Dans un autre terminal Git Bash: bash scripts/smoke.sh kubernetes.
 Le script refuse de recréer un namespace existant afin de préserver les données. Pour mettre à jour les images locales, reconstruire et kubectl -n petite-maison-lab rollout restart deployment/backend deployment/frontend.
 ## Preuves d'expérimentation
 - kubectl -n petite-maison-lab get pods,svc,pvc,hpa

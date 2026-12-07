@@ -10,10 +10,10 @@ Le pipeline s'exécute à chaque push ou Pull Request. Le workflow .github/workf
 Run 46855239055 : frontend OK, PostgreSQL OK, collecte Pytest KO (ModuleNotFoundError: app). Correction : pythonpath=. et python -m pytest. Vérifier le prochain run, ne pas annoncer un résultat avant sa conclusion.
 ## Actions humaines
 1. Examiner Actions et les rapports. Corriger chaque vulnérabilité ou documenter une dérogation approuvée; ne pas désactiver les gates.
-2. Générer et commiter le package-lock.json issu de npm install (ou artifact frontend-lockfile).
+2. Le package-lock.json est versionné à partir du lockfile réellement généré par CI; utiliser npm ci, et commiter les mises à jour explicites.
 3. Dans Settings > Branches / Rulesets, protéger main, exiger une PR et les checks DevSecOps réussis; ne pas bloquer le seul propriétaire avec une approbation impossible.
-4. Après validation, fusionner PR #1; le push main déclenche la livraison GHCR. Vérifier les packages et leurs permissions.
+4. Après validation, fusionner la PR #2 (qui inclut la PR #1); le push main déclenche la livraison GHCR. Vérifier les packages et leurs permissions.
 5. Pour production durable : fournir infrastructure, accès et domaine/certificat valides; définir l'environnement et l'approbation de déploiement. Pas de publication de mots de passe dans le dépôt.
 
 ## Recette et expérimentation automatisées
-Le job preproduction ajoute une recette navigateur Playwright avec Keycloak réel et comptes jetables. Le job laboratory déploie les images déjà scannées dans Minikube sur runner Ubuntu, vérifie la récupération après suppression d'un pod puis mesure JMeter à 10/25/50/100 usagers pendant 120 s chacun. Les artefacts contiennent les mesures et captures. La livraison sur main attend aussi le succès du laboratoire; les seuils de performance restent des cibles à interpréter. Aucun environnement permanent ni résultat n'est présumé avant l'exécution.
+Le job preproduction ajoute une recette navigateur Playwright avec Keycloak réel et comptes jetables. Le job laboratory déploie les images déjà scannées dans Minikube sur runner Ubuntu, vérifie la récupération après suppression d'un pod puis mesure JMeter à 10/25/50/100 usagers pendant 120 s chacun. Les artefacts contiennent les mesures et captures. La livraison sur main attend aussi le succès du laboratoire; le laboratoire bloque si p95 >500 ms ou erreurs >=1 % à 50 utilisateurs, ou si les 30 requêtes pendant la recréation ne réussissent pas. Aucun environnement permanent ni résultat n'est présumé avant l'exécution.
