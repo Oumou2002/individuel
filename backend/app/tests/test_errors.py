@@ -13,7 +13,7 @@ def fail_connection():
 
 def test_catalogue_db_failure(monkeypatch):
     monkeypatch.setattr(products, "connect", fail_connection)
-    assert client.get("/api/products").status_code == 503
+    assert client.get("/internal/inventory").status_code == 503
 
 
 def test_cart_db_failure(monkeypatch):

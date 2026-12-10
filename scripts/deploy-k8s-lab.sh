@@ -34,7 +34,7 @@ kubectl -n "$ns" create configmap keycloak-realm --from-file=realm.json=keycloak
 kubectl -n "$ns" create configmap keycloak-theme --from-file=theme.properties=keycloak/themes/petite-maison/login/theme.properties --from-file=petite-maison.css=keycloak/themes/petite-maison/login/resources/css/petite-maison.css
 kubectl -n "$ns" create configmap gateway-conf --from-file=default.conf=gateway/nginx.conf
 kubectl -n "$ns" apply -f kubernetes/lab.yaml -f kubernetes/app.yaml
-for app in db keycloak backend frontend gateway; do
+for app in db keycloak backend catalogue frontend gateway; do
   kubectl -n "$ns" rollout status deployment/"$app" --timeout=300s
 done
 kubectl -n "$ns" get pods,svc,pvc,hpa

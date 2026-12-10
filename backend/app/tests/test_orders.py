@@ -93,7 +93,7 @@ def test_checkout_history_stock_and_permissions(scenario):
     assert client.get("/api/cart").json()["items"] == []
     assert client.post("/api/orders").status_code == 409
     assert client.get("/api/orders").json() == [order]
-    assert next(p for p in client.get("/api/products").json() if p["id"] == pid)["stock"] == 1
+    assert next(p for p in client.get("/internal/inventory").json() if p["id"] == pid)["stock"] == 1
     app.dependency_overrides[current_user] = lambda: other
     assert client.get("/api/orders").json() == []
     assert client.put(f"/api/cart/{pid}", json={"quantity": 2}).status_code == 409

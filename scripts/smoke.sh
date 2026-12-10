@@ -15,6 +15,8 @@ for i in $(seq 1 60); do
 done
 if [ "$ready" != true ]; then echo "Gateway or OIDC unavailable" >&2; exit 1; fi
 request -fsS "$base/health"
+request -fsS "$base/catalogue/health" -o catalogue-health.json
+test "$(request -sS -o /dev/null -w '%{http_code}' "$base/internal/inventory")" = 404
 request -fsS "$base/" -o index-test.html
 request -fsS "$base/api/products" -o catalogue.json
 request -fsS "$base/auth/realms/petite-maison/.well-known/openid-configuration" -o oidc.json
@@ -23,11 +25,16 @@ if [ "$mode" = compose ]; then
   request -fsS "$base/docs" -o swagger-test.html
   request -fsS "$base/openapi.json" -o openapi-test.json
   grep -q "Swagger UI" swagger-test.html
+  request -fsS "$base/catalogue/docs" -o catalogue-docs.html
+  grep -q "Swagger UI" catalogue-docs.html
+  request -fsS "$base/catalogue/openapi.json" -o catalogue-openapi.json
   python - <<'PY'
 import json
 assert json.load(open("ready-test.json"))["status"] == "ready"
 schema = json.load(open("openapi-test.json"))
-assert "/api/products" in schema["paths"]
+assert "/internal/inventory" not in schema["paths"]
+assert "/api/products" in json.load(open("catalogue-openapi.json"))["paths"]
+assert json.load(open("catalogue-health.json"))["service"] == "catalogue"
 assert "post" in schema["paths"]["/api/orders"]
 assert schema["paths"]["/api/cart"]["get"]["security"]
 assert schema["paths"]["/api/orders/admin"]["get"]["security"]

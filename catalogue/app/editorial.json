@@ -1,0 +1,17 @@
+{
+  "1": {
+    "description": "Figurine exclusive Evil Ed.",
+    "category": "Figurines",
+    "image_url": "/images/figurines.svg"
+  },
+  "2": {
+    "description": "Édition restaurée collector.",
+    "category": "Blu-ray",
+    "image_url": "/images/films.svg"
+  },
+  "3": {
+    "description": "Jeu de plateau pour passionnés.",
+    "category": "Jeux",
+    "image_url": "/images/jeux.svg"
+  }
+}

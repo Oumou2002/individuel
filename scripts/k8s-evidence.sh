@@ -29,7 +29,7 @@ kubectl -n "$ns" top pods -l app=backend | tee evidence/metrics-before.txt
 
 keytool -importcert -noprompt -alias lab -file certs/tls.crt -keystore "$RUNNER_TEMP/jmeter-trust.p12" -storetype PKCS12 -storepass changeit
 for users in 10 25 50 100; do
-  (while true; do date -u +%FT%TZ; kubectl -n "$ns" get hpa backend; sleep 10; done) > "evidence/hpa-during-$users.txt" 2>&1 &
+  (while true; do date -u +%FT%TZ; kubectl -n "$ns" get hpa; sleep 10; done) > "evidence/hpa-during-$users.txt" 2>&1 &
   monitor=$!
   jmeter -n -t jmeter/catalogue.jmx -Jusers="$users" -Jramp=20 -Jduration=120 -Jjmeter.save.saveservice.output_format=csv -Jjmeter.save.saveservice.print_field_names=true -Djavax.net.ssl.trustStore="$RUNNER_TEMP/jmeter-trust.p12" -Djavax.net.ssl.trustStorePassword=changeit -l "evidence/$users.jtl" -j "evidence/jmeter-$users.log" -e -o "evidence/report-$users"
   kill "$monitor" 2>/dev/null || true

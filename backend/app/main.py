@@ -10,7 +10,7 @@ from .routes.cart import router as cart_router
 from .routes.orders import router as orders_router
 from .routes.products import router as products_router
 
-app = FastAPI(title="La Petite Maison de l'Épouvante API", version="1.2.0")
+app = FastAPI(title="Service Commerce — La Petite Maison", version="2.0.0")
 logger = logging.getLogger("uvicorn.error")
 app.include_router(products_router)
 app.include_router(cart_router)
@@ -27,7 +27,7 @@ async def request_metrics(request: Request, call_next):
         return response
     finally:
         route = request.scope.get("route")
-        logger.info(json.dumps({"event": "http_request", "method": request.method,
+        logger.info(json.dumps({"service": "commerce", "event": "http_request", "method": request.method,
                                 "route": getattr(route, "path", "unmatched"),
                                 "status": status,
                                 "duration_ms": round((time.perf_counter()-start)*1000, 2)}))

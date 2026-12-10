@@ -32,7 +32,7 @@ def test_cart_rejects_bad_token():
 @pytest.mark.integration
 @pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="Requires PostgreSQL")
 def test_catalogue_and_cart():
-    products = client.get("/api/products")
+    products = client.get("/internal/inventory")
     assert products.status_code == 200
     product = next(p for p in products.json() if p["stock"] > 0)
     pid = product["id"]

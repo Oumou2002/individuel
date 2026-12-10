@@ -1,5 +1,6 @@
 services:
   db:
+    networks: [commerce-data]
     image: postgres:16-alpine
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-petite_maison}
@@ -16,6 +17,7 @@ services:
       timeout: 5s
       retries: 12
   backend:
+    networks: [default, commerce-data]
     build: ./backend
     environment:
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env}
@@ -25,6 +27,12 @@ services:
     depends_on:
       db:
         condition: service_healthy
+  catalogue:
+    build: ./catalogue
+    environment:
+      COMMERCE_URL: http://backend:8000
+    depends_on:
+      - backend
   frontend:
     build: ./frontend
   keycloak:
@@ -50,8 +58,13 @@ services:
       - ./certs:/etc/nginx/tls:ro
     depends_on:
       - frontend
+      - catalogue
       - backend
       - keycloak
 volumes:
   postgres_data:
   keycloak_data:
+
+networks:
+  commerce-data:
+    internal: true

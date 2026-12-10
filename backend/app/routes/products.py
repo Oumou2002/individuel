@@ -1,30 +1,27 @@
+"""Internal commerce inventory contract."""
 import psycopg
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from ..database import connect
 
-router = APIRouter(prefix="/api/products", tags=["products"])
+router = APIRouter(prefix="/internal/inventory", include_in_schema=False)
 
 
-class Product(BaseModel):
+class InventoryItem(BaseModel):
     id: int
     name: str
-    description: str | None
     price: float
-    category: str
-    image_url: str | None
     stock: int
 
 
-@router.get("", response_model=list[Product])
+@router.get("", response_model=list[InventoryItem])
 def get_products():
     try:
         with connect() as conn, conn.cursor() as cur:
-            cur.execute("SELECT id, name, description, price, category, image_url, stock "
-                        "FROM products ORDER BY id")
+            cur.execute("SELECT id, name, price, stock FROM products ORDER BY id")
             rows = cur.fetchall()
-        return [Product(id=r[0], name=r[1], description=r[2], price=float(r[3]),
-                        category=r[4], image_url=r[5], stock=r[6]) for r in rows]
+        return [InventoryItem(id=r[0], name=r[1], price=float(r[2]), stock=r[3])
+                for r in rows]
     except psycopg.Error as exc:
         raise HTTPException(503, "Database unavailable") from exc
