@@ -3,6 +3,7 @@ import psycopg
 from fastapi import APIRouter, Depends, HTTPException, Response
 
 from ..database import connect, lock_cart
+from ..outbox import enqueue
 from ..models.orders import Order, StatusUpdate, checkout_total, previous_status
 from .auth import current_user, verify_jwt
 
@@ -60,6 +61,7 @@ def checkout(user: str = Depends(current_user)):
                             "VALUES (%s,%s,%s,%s,%s)", (order_id, pid, name, price, quantity))
                 cur.execute("UPDATE products SET stock=stock-%s WHERE id=%s", (quantity, pid))
             cur.execute("DELETE FROM cart_items WHERE user_sub=%s", (user,))
+            enqueue(cur, order_id, status)
             return Order(id=order_id, created_at=created, status=status, total=total,
                          items=[dict(product_id=r[0], name=r[1], price=r[2], quantity=r[3])
                                 for r in rows])
@@ -87,6 +89,7 @@ def update_status(order_id: int, body: StatusUpdate):
                         (body.status, order_id, previous))
             if cur.fetchone() is None:
                 raise HTTPException(409, "Commande absente ou transition interdite")
+            enqueue(cur, order_id, body.status)
         return Response(status_code=204)
     except psycopg.Error as exc:
         raise HTTPException(503, "Database unavailable") from exc

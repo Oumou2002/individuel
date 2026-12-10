@@ -1,10 +1,12 @@
 """Catalogue owns editorial content; commerce owns prices, stock and transactions."""
 import os
+import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 import httpx
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, Response
+from prometheus_client import Counter, Histogram, generate_latest, CONTENT_TYPE_LATEST
 from pydantic import BaseModel, TypeAdapter
 
 
@@ -46,6 +48,30 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Service Catalogue — La Petite Maison", version="2.0.0",
               lifespan=lifespan, docs_url="/catalogue/docs",
               openapi_url="/catalogue/openapi.json", redoc_url=None)
+
+
+REQUESTS = Counter("shop_http_requests", "HTTP requests", ["method", "route", "status"])
+LATENCY = Histogram("shop_http_duration_seconds", "HTTP request latency", ["route"])
+
+
+@app.middleware("http")
+async def observe(request: Request, call_next):
+    start = time.perf_counter()
+    status = 500
+    try:
+        response = await call_next(request)
+        status = response.status_code
+        return response
+    finally:
+        route = getattr(request.scope.get("route"), "path", "unmatched")
+        if route != "/metrics":
+            REQUESTS.labels(request.method, route, str(status)).inc()
+            LATENCY.labels(route).observe(time.perf_counter() - start)
+
+
+@app.get("/metrics", include_in_schema=False)
+def metrics():
+    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 
 @app.get("/health")

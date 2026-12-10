@@ -73,6 +73,7 @@ def scenario():
         app.dependency_overrides.clear()
         with connect() as conn, conn.cursor() as cur:
             cur.execute("DELETE FROM cart_items WHERE user_sub IN (%s,%s)", (user, other))
+            cur.execute("DELETE FROM order_outbox WHERE order_id IN (SELECT id FROM orders WHERE user_sub IN (%s,%s))", (user, other))
             cur.execute("DELETE FROM orders WHERE user_sub IN (%s,%s)", (user, other))
             cur.execute("DELETE FROM products WHERE id=%s", (pid,))
 
@@ -104,6 +105,9 @@ def test_checkout_history_stock_and_permissions(scenario):
         assert client.patch(f"/api/orders/admin/{oid}", json={"status": status}).status_code == 204
     app.dependency_overrides[current_user] = lambda: user
     assert client.get("/api/orders").json()[0]["status"] == "delivered"
+    with connect() as conn, conn.cursor() as cur:
+        cur.execute("SELECT status FROM order_outbox WHERE order_id=%s ORDER BY created_at", (oid,))
+        assert [r[0] for r in cur.fetchall()] == ["confirmed", "preparing", "shipped", "delivered"]
 
 
 @pytest.mark.integration
