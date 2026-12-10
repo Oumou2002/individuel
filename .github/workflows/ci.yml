@@ -38,6 +38,7 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/init.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/cart.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/orders.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/outbox.sql
       - name: Unit tests
         working-directory: backend
         run: python -m pytest -m "not integration" --junitxml=unit.xml
@@ -70,6 +71,23 @@ jobs:
         with:
           name: catalogue-test-reports
           path: catalogue/*xml
+  notifications:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: notifications
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest --junitxml=unit.xml --cov=app --cov-report=xml --cov-report=term-missing --cov-fail-under=80
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: notifications-test-reports
+          path: notifications/*xml
   frontend:
     runs-on: ubuntu-latest
     defaults:
@@ -103,13 +121,16 @@ jobs:
           python-version: '3.12'
       - run: pip install bandit pip-audit
       - name: SAST
-        run: bandit -r backend/app catalogue/app -x backend/app/tests,catalogue/app/tests -ll -f json -o bandit.json
+        run: bandit -r backend/app catalogue/app notifications/app -x backend/app/tests,catalogue/app/tests,notifications/app/tests -ll -f json -o bandit.json
       - name: SCA Python
         if: always()
         run: pip-audit -r backend/requirements.txt -f json -o pip-audit.json || { cat pip-audit.json; exit 1; }
       - name: SCA Catalogue
         if: always()
         run: pip-audit -r catalogue/requirements.txt -f json -o pip-audit-catalogue.json || { cat pip-audit-catalogue.json; exit 1; }
+      - name: SCA Notifications
+        if: always()
+        run: pip-audit -r notifications/requirements.txt -f json -o pip-audit-notifications.json || { cat pip-audit-notifications.json; exit 1; }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -118,6 +139,7 @@ jobs:
             bandit.json
             pip-audit.json
             pip-audit-catalogue.json
+            pip-audit-notifications.json
   images:
     runs-on: ubuntu-latest
     strategy:
@@ -130,6 +152,8 @@ jobs:
             image: petite-maison-web
           - component: catalogue
             image: petite-maison-catalogue
+          - component: notifications
+            image: petite-maison-notifications
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t ${{ matrix.image }}:ci ${{ matrix.component }}
@@ -158,7 +182,7 @@ jobs:
           retention-days: 7
   preproduction:
     runs-on: ubuntu-24.04
-    needs: [backend, catalogue, frontend]
+    needs: [backend, catalogue, notifications, frontend]
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -172,6 +196,11 @@ jobs:
           echo "::add-mask::$db_password"
           echo "::add-mask::$kc_password"
           printf 'POSTGRES_DB=petite_maison\nPOSTGRES_USER=app\nPOSTGRES_PASSWORD=%s\nDATABASE_URL=postgresql://app:%s@db:5432/petite_maison\nKEYCLOAK_ADMIN=admin\nKEYCLOAK_ADMIN_PASSWORD=%s\n' "$db_password" "$db_password" "$kc_password" > .env
+          rabbit_password=$(openssl rand -hex 24)
+          grafana_password=$(openssl rand -hex 24)
+          echo "::add-mask::$rabbit_password"
+          echo "::add-mask::$grafana_password"
+          printf 'RABBITMQ_PASSWORD=%s\nGRAFANA_ADMIN_PASSWORD=%s\n' "$rabbit_password" "$grafana_password" >> .env
           mkdir -p certs
           openssl req -x509 -newkey rsa:2048 -nodes -days 1 -keyout certs/tls.key -out certs/tls.crt -subj "/CN=localhost" -addext "subjectAltName=DNS:localhost"
       - name: Deploy temporary preproduction
@@ -183,7 +212,12 @@ jobs:
           python -m pip install playwright==1.56.0
           python -m playwright install --with-deps chromium
           bash scripts/seed-ci-users.sh
+          # Checkout must succeed without the broker; events are queued in PostgreSQL.
+          docker compose stop rabbitmq
           python scripts/browser_smoke.py
+          docker compose start rabbitmq
+      - name: Verify asynchronous delivery and monitoring
+        run: bash scripts/verify-event-delivery.sh
       - name: Verify isolation and recovery of catalogue service
         run: bash scripts/test-service-isolation.sh
       - name: Save diagnostic logs
@@ -199,13 +233,15 @@ jobs:
             compose-status.txt
             compose.log
             evidence/browser-*.png
+            evidence/notification-status.json
+            evidence/observability.json
       - name: Clean up
         if: always()
         run: docker compose down -v
   laboratory:
     # Hosted, disposable Kubernetes laboratory, not production.
     if: github.event_name != 'push' || github.ref == 'refs/heads/main'
-    needs: [images, backend, catalogue, frontend]
+    needs: [images, backend, catalogue, notifications, frontend]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -219,22 +255,30 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: image-catalogue
+      - uses: actions/download-artifact@v4
+        with:
+          name: image-notifications
       - name: Start Minikube and load scanned images
         run: |
           minikube version
           kubectl version --client
-          minikube start --driver=docker --cpus=2 --memory=4096 --wait=all
+          minikube start --driver=docker --cpus=3 --memory=5120 --wait=all
           minikube addons enable metrics-server
           gzip -dc backend.tar.gz | docker load
           gzip -dc frontend.tar.gz | docker load
           gzip -dc catalogue.tar.gz | docker load
+          gzip -dc notifications.tar.gz | docker load
           docker tag petite-maison-api:ci petite-maison-api:local
           docker tag petite-maison-web:ci petite-maison-web:local
           docker tag petite-maison-catalogue:ci petite-maison-catalogue:local
+          docker tag petite-maison-notifications:ci petite-maison-notifications:local
           minikube image load petite-maison-api:local
           minikube image load petite-maison-web:local
           minikube image load petite-maison-catalogue:local
+          minikube image load petite-maison-notifications:local
           bash scripts/deploy-k8s-lab.sh
+      - name: Verify broker, notifications and monitoring in Kubernetes
+        run: bash scripts/k8s-event-smoke.sh
       - name: Install Apache JMeter (verified checksum)
         run: |
           mkdir -p "$RUNNER_TEMP/jmeter"
@@ -270,7 +314,7 @@ jobs:
       (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
       (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) ||
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
-    needs: [backend, catalogue, frontend]
+    needs: [backend, catalogue, notifications, frontend]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -294,6 +338,10 @@ jobs:
         with:
           name: catalogue-test-reports
           path: catalogue
+      - uses: actions/download-artifact@v4
+        with:
+          name: notifications-test-reports
+          path: notifications
       - uses: actions/download-artifact@v4
         with:
           name: frontend-coverage
@@ -355,11 +403,11 @@ jobs:
   release:
     if: >-
       always() && !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' &&
-      needs.backend.result == 'success' && needs.catalogue.result == 'success' && needs.frontend.result == 'success' &&
+      needs.backend.result == 'success' && needs.catalogue.result == 'success' && needs.notifications.result == 'success' && needs.frontend.result == 'success' &&
       needs.security.result == 'success' && needs.images.result == 'success' &&
       needs.preproduction.result == 'success' && needs.laboratory.result == 'success' &&
       needs.sonarcloud.result == 'success'
-    needs: [backend, catalogue, frontend, security, images, preproduction, laboratory, sonarcloud]
+    needs: [backend, catalogue, notifications, frontend, security, images, preproduction, laboratory, sonarcloud]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -374,15 +422,18 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: image-catalogue
+      - uses: actions/download-artifact@v4
+        with:
+          name: image-notifications
       - name: Publish scanned immutable images to GHCR
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           prefix="ghcr.io/${GITHUB_REPOSITORY,,}"
-          for component in backend frontend catalogue; do
+          for component in backend frontend catalogue notifications; do
             gzip -dc "$component.tar.gz" | docker load
-            case "$component" in backend) local_image=petite-maison-api ;; frontend) local_image=petite-maison-web ;; catalogue) local_image=petite-maison-catalogue ;; esac
+            case "$component" in backend) local_image=petite-maison-api ;; frontend) local_image=petite-maison-web ;; catalogue) local_image=petite-maison-catalogue ;; notifications) local_image=petite-maison-notifications ;; esac
             docker tag "$local_image:ci" "$prefix/$component:$GITHUB_SHA"
             docker push "$prefix/$component:$GITHUB_SHA"
           done

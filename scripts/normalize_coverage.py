@@ -34,5 +34,5 @@ def normalize(service):
 
 
 if __name__ == "__main__":
-    for service in ("backend", "catalogue"):
+    for service in ("backend", "catalogue", "notifications"):
         normalize(service)

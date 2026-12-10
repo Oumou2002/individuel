@@ -45,3 +45,6 @@ Configuration de laboratoire non validée en exécution lors de la rédaction. K
 [Connexion SonarCloud et CI](docs/08-sonarqube.md) · [Matrice de conformité sur 20](docs/09-grille-evaluation.md). SonarCloud remplace le serveur local. La livraison GHCR exige un Quality Gate réussi; renseigner le secret et les deux variables GitHub avant de relancer la PR.
 
 [Recette des deux fonctionnalités et rôle gestionnaire](docs/10-commandes.md).
+
+## Événements et observabilité
+Voir [architecture RabbitMQ / Prometheus / Grafana et migration locale](docs/14-events-monitoring.md). Les mesures historiques ne valident pas encore la nouvelle architecture.
