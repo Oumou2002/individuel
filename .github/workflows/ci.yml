@@ -53,6 +53,23 @@ jobs:
           name: backend-test-reports
           path: |
             backend/*xml
+  catalogue:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: catalogue
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest --junitxml=unit.xml --cov=app --cov-report=xml --cov-report=term-missing --cov-fail-under=80
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: catalogue-test-reports
+          path: catalogue/*xml
   frontend:
     runs-on: ubuntu-latest
     defaults:
@@ -86,10 +103,13 @@ jobs:
           python-version: '3.12'
       - run: pip install bandit pip-audit
       - name: SAST
-        run: bandit -r backend/app -x backend/app/tests -ll -f json -o bandit.json
+        run: bandit -r backend/app catalogue/app -x backend/app/tests,catalogue/app/tests -ll -f json -o bandit.json
       - name: SCA Python
         if: always()
         run: pip-audit -r backend/requirements.txt -f json -o pip-audit.json || { cat pip-audit.json; exit 1; }
+      - name: SCA Catalogue
+        if: always()
+        run: pip-audit -r catalogue/requirements.txt -f json -o pip-audit-catalogue.json || { cat pip-audit-catalogue.json; exit 1; }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -97,6 +117,7 @@ jobs:
           path: |
             bandit.json
             pip-audit.json
+            pip-audit-catalogue.json
   images:
     runs-on: ubuntu-latest
     strategy:
@@ -107,6 +128,8 @@ jobs:
             image: petite-maison-api
           - component: frontend
             image: petite-maison-web
+          - component: catalogue
+            image: petite-maison-catalogue
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t ${{ matrix.image }}:ci ${{ matrix.component }}
@@ -135,7 +158,7 @@ jobs:
           retention-days: 7
   preproduction:
     runs-on: ubuntu-24.04
-    needs: [backend, frontend]
+    needs: [backend, catalogue, frontend]
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -161,6 +184,8 @@ jobs:
           python -m playwright install --with-deps chromium
           bash scripts/seed-ci-users.sh
           python scripts/browser_smoke.py
+      - name: Verify isolation and recovery of catalogue service
+        run: bash scripts/test-service-isolation.sh
       - name: Save diagnostic logs
         if: always()
         run: |
@@ -180,7 +205,7 @@ jobs:
   laboratory:
     # Hosted, disposable Kubernetes laboratory, not production.
     if: github.event_name != 'push' || github.ref == 'refs/heads/main'
-    needs: [images, backend, frontend]
+    needs: [images, backend, catalogue, frontend]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -191,6 +216,9 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: image-frontend
+      - uses: actions/download-artifact@v4
+        with:
+          name: image-catalogue
       - name: Start Minikube and load scanned images
         run: |
           minikube version
@@ -199,10 +227,13 @@ jobs:
           minikube addons enable metrics-server
           gzip -dc backend.tar.gz | docker load
           gzip -dc frontend.tar.gz | docker load
+          gzip -dc catalogue.tar.gz | docker load
           docker tag petite-maison-api:ci petite-maison-api:local
           docker tag petite-maison-web:ci petite-maison-web:local
+          docker tag petite-maison-catalogue:ci petite-maison-catalogue:local
           minikube image load petite-maison-api:local
           minikube image load petite-maison-web:local
+          minikube image load petite-maison-catalogue:local
           bash scripts/deploy-k8s-lab.sh
       - name: Install Apache JMeter (verified checksum)
         run: |
@@ -239,7 +270,7 @@ jobs:
       (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
       (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) ||
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
-    needs: [backend, frontend]
+    needs: [backend, catalogue, frontend]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -259,6 +290,10 @@ jobs:
         with:
           name: backend-test-reports
           path: backend
+      - uses: actions/download-artifact@v4
+        with:
+          name: catalogue-test-reports
+          path: catalogue
       - uses: actions/download-artifact@v4
         with:
           name: frontend-coverage
@@ -320,11 +355,11 @@ jobs:
   release:
     if: >-
       always() && !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' &&
-      needs.backend.result == 'success' && needs.frontend.result == 'success' &&
+      needs.backend.result == 'success' && needs.catalogue.result == 'success' && needs.frontend.result == 'success' &&
       needs.security.result == 'success' && needs.images.result == 'success' &&
       needs.preproduction.result == 'success' && needs.laboratory.result == 'success' &&
       needs.sonarcloud.result == 'success'
-    needs: [backend, frontend, security, images, preproduction, laboratory, sonarcloud]
+    needs: [backend, catalogue, frontend, security, images, preproduction, laboratory, sonarcloud]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -336,15 +371,18 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: image-frontend
+      - uses: actions/download-artifact@v4
+        with:
+          name: image-catalogue
       - name: Publish scanned immutable images to GHCR
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           prefix="ghcr.io/${GITHUB_REPOSITORY,,}"
-          for component in backend frontend; do
+          for component in backend frontend catalogue; do
             gzip -dc "$component.tar.gz" | docker load
-            if [ "$component" = backend ]; then local_image=petite-maison-api; else local_image=petite-maison-web; fi
+            case "$component" in backend) local_image=petite-maison-api ;; frontend) local_image=petite-maison-web ;; catalogue) local_image=petite-maison-catalogue ;; esac
             docker tag "$local_image:ci" "$prefix/$component:$GITHUB_SHA"
             docker push "$prefix/$component:$GITHUB_SHA"
           done

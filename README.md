@@ -1,5 +1,11 @@
-# La Petite Maison de l'Épouvante – POC individuel
+# La Petite Maison de l'Épouvante – POC individuel microservices
 React + Vite, FastAPI, PostgreSQL, Keycloak (OIDC/PKCE), Docker Compose, GitHub Actions et expérimentation Minikube.
+## Architecture candidate microservices
+Deux services métier déployables indépendamment : Catalogue (données éditoriales versionnées, recherche, API publique) et Commerce (prix, stocks, paniers et commandes dans PostgreSQL). Le catalogue appelle le contrat interne HTTP de Commerce; aucune connexion directe à PostgreSQL. Nginx conserve les URL publiques existantes et bloque /internal/. Les deux services disposent d'images, tests et HPA indépendants. Keycloak reste le fournisseur d'identité.
+- Swagger Commerce : https://localhost:8443/docs
+- Swagger Catalogue : https://localhost:8443/catalogue/docs
+- [Architecture et limites de la migration](docs/13-microservices.md)
+Les résultats du 7 décembre sont ceux du monolithe; la branche microservices doit repasser toutes les validations.
 ## Fonctionnalités métier
 1. Catalogue public avec recherche et panier authentifié persistant (quantités, suppression, total).
 2. Commande simulée transactionnelle, historique et suivi; rôle Keycloak order-manager pour les transitions de statut. Aucun paiement, aucune expédition réelle.

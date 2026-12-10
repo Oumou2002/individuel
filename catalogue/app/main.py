@@ -5,7 +5,7 @@ from pathlib import Path
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
-from pydantic import BaseModel, TypeAdapter, ValidationError
+from pydantic import BaseModel, TypeAdapter
 
 
 class Editorial(BaseModel):
@@ -59,7 +59,7 @@ def products(request: Request, q: str = "", category: str = ""):
         response = request.app.state.commerce.get("/internal/inventory")
         response.raise_for_status()
         inventory = inventory_schema.validate_python(response.json())
-    except (httpx.HTTPError, ValidationError, ValueError) as exc:
+    except (httpx.HTTPError, ValueError) as exc:
         raise HTTPException(503, "Inventaire temporairement indisponible") from exc
     result = []
     term = q.casefold().strip()
