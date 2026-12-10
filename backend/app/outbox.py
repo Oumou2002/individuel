@@ -6,6 +6,7 @@ import time
 from uuid import uuid4
 
 import pika
+import psycopg
 from prometheus_client import Counter, start_http_server
 
 from .database import connect
@@ -77,7 +78,7 @@ def run():
     while True:
         try:
             run_session()
-        except Exception as exc:
+        except (pika.exceptions.AMQPError, psycopg.Error, OSError) as exc:
             # Do not log credentials or payload; pending events remain in PostgreSQL.
             FAILURES.inc()
             logger.warning("Relay retry: %s", type(exc).__name__)

@@ -52,7 +52,7 @@ def test_relay_session(monkeypatch):
 
 def test_retry(monkeypatch):
     monkeypatch.setattr(outbox, "start_http_server", MagicMock())
-    monkeypatch.setattr(outbox, "run_session", MagicMock(side_effect=RuntimeError("test")))
+    monkeypatch.setattr(outbox, "run_session", MagicMock(side_effect=pika.exceptions.AMQPConnectionError()))
     monkeypatch.setattr(outbox.time, "sleep", MagicMock(side_effect=KeyboardInterrupt))
     with pytest.raises(KeyboardInterrupt):
         outbox.run()
