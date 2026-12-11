@@ -22,3 +22,6 @@ index-test.html
 backend/sonar-coverage.xml
 
 frontend/coverage/
+
+# Local backups may contain sensitive settings or databases.
+backups/

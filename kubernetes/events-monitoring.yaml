@@ -217,7 +217,7 @@ spec:
     spec:
       containers:
         - name: prometheus
-          image: prom/prometheus:v3.5.0
+          image: prom/prometheus:v3.13.7
           args: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=1d", "--storage.tsdb.path=/prometheus"]
           ports:
             - containerPort: 9090
@@ -264,7 +264,7 @@ spec:
     spec:
       containers:
         - name: grafana
-          image: grafana/grafana:12.1.1
+          image: grafana/grafana:12.4.17
           envFrom:
             - secretRef:
                 name: grafana-config

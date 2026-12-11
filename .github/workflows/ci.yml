@@ -178,8 +178,8 @@ jobs:
           - {component: keycloak, image: 'quay.io/keycloak/keycloak:26.8.2'}
           - {component: gateway, image: 'nginx:alpine'}
           - {component: rabbitmq, image: 'rabbitmq:4-management'}
-          - {component: prometheus, image: 'prom/prometheus:v3.5.0'}
-          - {component: grafana, image: 'grafana/grafana:12.1.1'}
+          - {component: prometheus, image: 'prom/prometheus:v3.13.7'}
+          - {component: grafana, image: 'grafana/grafana:12.4.17'}
     steps:
       - uses: actions/checkout@v4
       - run: docker pull ${{ matrix.image }}

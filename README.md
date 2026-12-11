@@ -39,3 +39,6 @@ Adapter le nom de base et l'utilisateur si personnalisés. Ne jamais commiter .e
 - [Minikube](kubernetes/README.md), [JMeter](jmeter/README.md), [SonarCloud](docs/08-sonarqube.md)
 ## Limites de laboratoire
 Pas de production durable, Keycloak start-dev, AMQP interne non chiffré, SQLite Notifications mono-instance, Catalogue éditorial en lecture seule. Pas de preuve de conformité RGAA complète. Scans d'infrastructure inventorient les CVE; triage et correction requis avant production. Les alertes Prometheus ne sont pas envoyées à un destinataire externe. Les PR #1 et #2 sont historiques, seule #3 doit être finalisée après revue.
+
+## Mise à niveau de l'observabilité
+Grafana 12.4.17 et Prometheus 3.13.7 LTS : mise à niveau à la suite des constats Trivy. Si Grafana a déjà été utilisé, sauvegarder sa base et ses configurations avant mise à niveau. Voir docs/04-risques-remediation.md. Les nouveaux scans sont à vérifier.

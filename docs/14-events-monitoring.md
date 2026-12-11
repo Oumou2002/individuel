@@ -29,3 +29,5 @@ Grafana : http://localhost:3000 (admin / secret .env); RabbitMQ : http://localho
 
 ## Consolidation 11 décembre
 Pool PostgreSQL 1–8 connexions par processus, quatre règles Prometheus (cible down, 5xx, p95 catalogue, erreurs outbox). Les règles sont consultables sur /alerts ou /rules; pas d'Alertmanager ni d'envoi d'alerte externe. Scans tiers et accessibilité axe sont ajoutés au workflow. Référence de validation du 10 décembre : docs/07-preuves-ci.md; nouveaux résultats à confirmer.
+
+Mise à niveau de sécurité : Grafana 12.4.17 et Prometheus 3.13.7 LTS. Sauvegarder le volume Grafana avant mise à niveau locale (arrêter Grafana avant copie de sa base SQLite), préserver les volumes, vérifier les panneaux et les règles. Aucun gain de sécurité chiffré avant les nouveaux scans.

@@ -65,3 +65,18 @@ Commit 8feef9e6ad72f4b07046ffa6674e24230efc73cc, PR #3, run [48568075910](https:
 | 100 | 10536 | 1691 | 0,07 | 87,58 |
 Objectif p95 <=500 ms à 50 utilisateurs atteint de justesse, erreurs <1 %. Mesures du GET catalogue seulement, laboratoire 3 CPU/5120 MiB mono-nœud. Comparaison au monolithe (2 CPU/4096 MiB) indicative, pas de benchmark contrôlé.
 La consolidation du 11 décembre (pool PostgreSQL, alertes, scans infrastructure/secrets, audit axe) nécessite un nouveau run. Ne pas attribuer les résultats ci-dessus à cette candidate.
+
+## Audit infrastructure — 11 décembre 2026 (avant mise à niveau)
+Run [48743427255](https://github.com/Oumou2002/individuel/actions/runs/48743427255), commit 94956b7. Comptages par occurrence paquet/CVE et cible, pas CVE uniques. Les scans ont réussi techniquement; ils révèlent des constats.
+| Image | HIGH | CRITICAL | Total |
+|---|---:|---:|---:|
+| Grafana 12.1.1 | 183 | 14 | 197 |
+| Prometheus 3.5.0 | 106 | 4 | 110 |
+| PostgreSQL 16 Alpine | 25 | 1 | 26 |
+| RabbitMQ 4-management | 3 | 0 | 3 |
+| Nginx Alpine | 3 | 0 | 3 |
+| Keycloak 26.8.2 | 2 | 0 | 2 |
+| Total | 322 | 19 | 341 |
+Le scan secret dédié et les quatre images applicatives sont réussis sur ce run; les tests Commerce passent 31/31 (dont 4 PostgreSQL), couverture 96,85 %. Ce run a été remplacé par des commits ultérieurs avant validation intégrale.
+Remédiation prioritaire : Grafana 12.4.17 (branche 12.4 maintenue jusqu'au 24/05/2027) et Prometheus 3.13.7 (branche LTS jusqu'au 31/07/2027), versions explicites dans Compose, Kubernetes et matrice Trivy. Les nouveaux scans doivent confirmer les résultats; les autres images restent à trier, sans dérogation implicite. Ne pas exposer les interfaces de laboratoire hors loopback. Examiner aussi les occurrences liées à des versions Go pseudo-versionnées avant de conclure à l'exploitabilité.
+Sources : https://grafana.com/docs/grafana/latest/upgrade-guide/when-to-upgrade/ ; https://github.com/grafana/grafana/releases ; https://prometheus.io/docs/introduction/release-cycle/ ; https://prometheus.io/download/ .

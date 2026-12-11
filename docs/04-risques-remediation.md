@@ -47,3 +47,18 @@ Les tableaux initiaux ci-dessus sont historiques. Référence validée 8feef9e /
 | Accessibilité | 3x3=9 | P1 QA : axe desktop/mobile et clavier, audit RGAA complet avant production | rapport JSON et grille manuelle |
 | Monitoring incomplet | 2x3=6 | P1 OPS : règles Prometheus ajoutées, destinataire Alertmanager, Loki et traces à décider avant production | alertes présentes, test réception futur |
 Les règles Prometheus sont configurées mais aucune notification d'astreinte n'est déployée. Le scan d'infrastructure est informatif pour le laboratoire, aucune dérogation production implicite. Ne pas présenter le projet comme homologué.
+
+## Audit infrastructure — 11 décembre 2026 (avant mise à niveau)
+Run [48743427255](https://github.com/Oumou2002/individuel/actions/runs/48743427255), commit 94956b7. Comptages par occurrence paquet/CVE et cible, pas CVE uniques. Les scans ont réussi techniquement; ils révèlent des constats.
+| Image | HIGH | CRITICAL | Total |
+|---|---:|---:|---:|
+| Grafana 12.1.1 | 183 | 14 | 197 |
+| Prometheus 3.5.0 | 106 | 4 | 110 |
+| PostgreSQL 16 Alpine | 25 | 1 | 26 |
+| RabbitMQ 4-management | 3 | 0 | 3 |
+| Nginx Alpine | 3 | 0 | 3 |
+| Keycloak 26.8.2 | 2 | 0 | 2 |
+| Total | 322 | 19 | 341 |
+Le scan secret dédié et les quatre images applicatives sont réussis sur ce run; les tests Commerce passent 31/31 (dont 4 PostgreSQL), couverture 96,85 %. Ce run a été remplacé par des commits ultérieurs avant validation intégrale.
+Remédiation prioritaire : Grafana 12.4.17 (branche 12.4 maintenue jusqu'au 24/05/2027) et Prometheus 3.13.7 (branche LTS jusqu'au 31/07/2027), versions explicites dans Compose, Kubernetes et matrice Trivy. Les nouveaux scans doivent confirmer les résultats; les autres images restent à trier, sans dérogation implicite. Ne pas exposer les interfaces de laboratoire hors loopback. Examiner aussi les occurrences liées à des versions Go pseudo-versionnées avant de conclure à l'exploitabilité.
+Sources : https://grafana.com/docs/grafana/latest/upgrade-guide/when-to-upgrade/ ; https://github.com/grafana/grafana/releases ; https://prometheus.io/docs/introduction/release-cycle/ ; https://prometheus.io/download/ .
