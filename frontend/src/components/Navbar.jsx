@@ -7,7 +7,7 @@ export default function Navbar({ cartCount, authenticated, sessionLoading, onLog
   const links = [{ to: '/', label: 'Accueil' }, { to: '/boutique', label: 'Boutique' }, { to: '/compte/commandes', label: 'Mes commandes' }]
   if (manager) links.push({ to: '/gestion/commandes', label: 'Gestion' })
   return <header className="header">
-    <div className="announcement">Objets singuliers · Cinéma fantastique · Collections Evil Ed</div>
+    <div className="announcement">Figurines collector · Films cultes · Jeux de société</div>
     <div className="header-inner container">
       <Link to="/" className="brand" onClick={() => setOpen(false)}><span className="brand-mark"><Icon name="spark"/></span><span>La Petite Maison<small>DE L’ÉPOUVANTE</small></span></Link>
       <button className="mobile-toggle icon-button" aria-label="Menu" aria-expanded={open} aria-controls="primary-nav" onClick={() => setOpen(!open)}><Icon name={open ? 'close' : 'menu'}/></button>

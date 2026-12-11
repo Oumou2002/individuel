@@ -140,6 +140,69 @@ jobs:
             pip-audit.json
             pip-audit-catalogue.json
             pip-audit-notifications.json
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: secret
+          skip-dirs: .git
+          severity: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL
+          exit-code: '1'
+          format: json
+          output: secrets-report.json
+      - name: Produce redacted evidence
+        if: always()
+        run: |
+          if [ -f secrets-report.json ]; then
+            jq '{findings: [.Results[]? | .Target as $target | .Secrets[]? | {file: $target, rule: .RuleID, severity: .Severity, start: .StartLine}]}' secrets-report.json > secrets-summary.json
+            jq '.findings | length' secrets-summary.json
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: secrets-summary
+          path: secrets-summary.json
+  infrastructure-audit:
+    # Inventory all third-party findings, including those without a vendor fix.
+    # A successful scan means the report was generated, not that there are zero CVEs.
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {component: postgres, image: 'postgres:16-alpine'}
+          - {component: keycloak, image: 'quay.io/keycloak/keycloak:26.8.2'}
+          - {component: gateway, image: 'nginx:alpine'}
+          - {component: rabbitmq, image: 'rabbitmq:4-management'}
+          - {component: prometheus, image: 'prom/prometheus:v3.5.0'}
+          - {component: grafana, image: 'grafana/grafana:12.1.1'}
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker pull ${{ matrix.image }}
+      - uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: ${{ matrix.image }}
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          exit-code: '0'
+          format: json
+          output: infrastructure.json
+      - name: Record findings and image digest
+        run: |
+          docker image inspect --format '{{json .RepoDigests}}' '${{ matrix.image }}' > digests.json
+          jq -r '[.Results[]? | (.Vulnerabilities // [])[]] | group_by(.Severity) | map({severity: .[0].Severity, count: length})' infrastructure.json
+          jq -r '.Results[]? | (.Vulnerabilities // [])[] | [.VulnerabilityID,.PkgName,.Severity,.InstalledVersion,(.FixedVersion // "no fix")] | @tsv' infrastructure.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: infrastructure-${{ matrix.component }}
+          path: |
+            infrastructure.json
+            digests.json
   images:
     runs-on: ubuntu-latest
     strategy:
@@ -220,6 +283,12 @@ jobs:
         run: bash scripts/verify-event-delivery.sh
       - name: Verify isolation and recovery of catalogue service
         run: bash scripts/test-service-isolation.sh
+      - name: Automated accessibility audit
+        run: |
+          npm install --prefix "$RUNNER_TEMP/a11y" --no-audit --no-fund --ignore-scripts axe-core@4.14.1
+          python scripts/accessibility_audit.py "$RUNNER_TEMP/a11y/node_modules/axe-core/axe.min.js"
+      - name: Validate Prometheus rules
+        run: docker compose exec -T prometheus promtool check rules /etc/prometheus/alerts.yml
       - name: Save diagnostic logs
         if: always()
         run: |
@@ -235,6 +304,7 @@ jobs:
             evidence/browser-*.png
             evidence/notification-status.json
             evidence/observability.json
+            evidence/accessibility.json
       - name: Clean up
         if: always()
         run: docker compose down -v
@@ -404,10 +474,10 @@ jobs:
     if: >-
       always() && !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' &&
       needs.backend.result == 'success' && needs.catalogue.result == 'success' && needs.notifications.result == 'success' && needs.frontend.result == 'success' &&
-      needs.security.result == 'success' && needs.images.result == 'success' &&
+      needs.security.result == 'success' && needs.secrets.result == 'success' && needs.infrastructure-audit.result == 'success' && needs.images.result == 'success' &&
       needs.preproduction.result == 'success' && needs.laboratory.result == 'success' &&
       needs.sonarcloud.result == 'success'
-    needs: [backend, catalogue, notifications, frontend, security, images, preproduction, laboratory, sonarcloud]
+    needs: [backend, catalogue, notifications, frontend, security, secrets, infrastructure-audit, images, preproduction, laboratory, sonarcloud]
     runs-on: ubuntu-latest
     permissions:
       contents: read

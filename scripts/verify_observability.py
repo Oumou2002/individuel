@@ -40,6 +40,10 @@ def main():
         assert query("shop_http_requests_total")
         return {"healthy_jobs": sorted(healthy), "receipts": receipts, "metrics": "HTTP requests collected"}
     result = wait_for(collect)
+    rules = wait_for(lambda: get(prom + "/api/v1/rules"))
+    names = {rule["name"] for group in rules["data"]["groups"] for rule in group["rules"]}
+    assert {"ShopTargetDown", "ShopHighErrorRate", "ShopHighLatency", "ShopOutboxFailures"} <= names
+    result["alert_rules"] = sorted(names)
     result["grafana_health"] = wait_for(lambda: get(grafana + "/api/health"))
     if mode == "compose":
         password = next(line.split("=", 1)[1] for line in Path(".env").read_text().splitlines() if line.startswith("GRAFANA_ADMIN_PASSWORD="))

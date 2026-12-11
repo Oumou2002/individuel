@@ -34,7 +34,6 @@ async def request_metrics(request: Request, call_next):
         if route_name != "/metrics":
             REQUESTS.labels(request.method, route_name, str(status)).inc()
             LATENCY.labels(route_name).observe(time.perf_counter() - start)
-        if route_name != "/metrics":
             logger.info(json.dumps({"service": "commerce", "event": "http_request", "method": request.method,
                                 "route": getattr(route, "path", "unmatched"),
                                 "status": status,
