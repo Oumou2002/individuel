@@ -1,0 +1,27 @@
+groups:
+  - name: shop-lab
+    rules:
+      - alert: ShopTargetDown
+        expr: up{job=~"commerce|catalogue|outbox|notifications|rabbitmq"} == 0
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: "Cible indisponible : {{ $labels.job }}"
+      - alert: ShopHighErrorRate
+        expr: (sum by (job) (rate(shop_http_requests_total{status=~"5.."}[2m])) / clamp_min(sum by (job) (rate(shop_http_requests_total[2m])), 0.001)) > 0.01
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: "Plus de 1 % de réponses 5xx"
+      - alert: ShopHighLatency
+        expr: histogram_quantile(0.95, sum by (job, le) (rate(shop_http_duration_seconds_bucket{route="/api/products"}[2m]))) > 0.5
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: "Latence catalogue p95 supérieure à 500 ms"
+      - alert: ShopOutboxFailures
+        expr: increase(shop_outbox_failures_total[5m]) > 0
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: "Échecs de publication : vérifier RabbitMQ et la table outbox"

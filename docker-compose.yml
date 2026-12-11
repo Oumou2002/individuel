@@ -1,48 +1,142 @@
 services:
   db:
+    networks: [commerce-data]
     image: postgres:16-alpine
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-petite_maison}
       POSTGRES_USER: ${POSTGRES_USER:-app}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me}
-    ports:
-      - "5432:5432"
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - ./database/init.sql:/docker-entrypoint-initdb.d/01-products.sql:ro
+      - ./database/cart.sql:/docker-entrypoint-initdb.d/02-cart.sql:ro
+      - ./database/orders.sql:/docker-entrypoint-initdb.d/03-orders.sql:ro
+      - ./database/outbox.sql:/docker-entrypoint-initdb.d/04-outbox.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U app -d petite_maison"]
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 5s
       timeout: 5s
-      retries: 10
-
+      retries: 12
   backend:
+    networks: [default, commerce-data]
     build: ./backend
     environment:
-      DATABASE_URL: ${DATABASE_URL:-postgresql://app:change_me@db:5432/petite_maison}
-    ports:
-      - "8000:8000"
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env}
+      OIDC_ISSUER: https://localhost:8443/auth/realms/petite-maison
+      OIDC_JWKS_URL: http://keycloak:8080/auth/realms/petite-maison/protocol/openid-connect/certs
+      OIDC_AUDIENCE: petite-maison-api
     depends_on:
       db:
         condition: service_healthy
-
-  frontend:
-    build: ./frontend
-    ports:
-      - "5173:5173"
+  catalogue:
+    build: ./catalogue
+    environment:
+      COMMERCE_URL: http://backend:8000
     depends_on:
       - backend
-
-  keycloak:
-    image: quay.io/keycloak/keycloak:24.0
-    command: start-dev
+  rabbitmq:
+    image: rabbitmq:4-management
+    hostname: rabbitmq
     environment:
-      KEYCLOAK_ADMIN: admin
-      KEYCLOAK_ADMIN_PASSWORD: admin
+      RABBITMQ_DEFAULT_USER: shop
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD}
+    networks: [events, default]
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+      - ./monitoring/rabbitmq-plugins:/etc/rabbitmq/enabled_plugins:ro
     ports:
-      - "8082:8080"
+      - "127.0.0.1:15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  outbox:
+    build: ./backend
+    command: ["python", "-m", "app.outbox"]
+    networks: [commerce-data, events, default]
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env}
+      RABBITMQ_USER: shop
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD}
     depends_on:
-      - db
-
+      db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    restart: on-failure
+  notifications:
+    build: ./notifications
+    networks: [events, default]
+    environment:
+      RABBITMQ_USER: shop
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD}
+    volumes:
+      - notification_data:/data
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: on-failure
+  prometheus:
+    image: prom/prometheus:v3.13.7
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus_data:/prometheus
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=7d"]
+    ports:
+      - "127.0.0.1:9090:9090"
+  grafana:
+    image: grafana/grafana:12.4.17
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on: [prometheus]
+  frontend:
+    build: ./frontend
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Set KEYCLOAK_ADMIN_PASSWORD}
+      KC_HTTP_RELATIVE_PATH: /auth
+      KC_HOSTNAME: https://localhost:8443/auth
+      KC_PROXY_HEADERS: xforwarded
+    volumes:
+      - ./keycloak/realm.json:/opt/keycloak/data/import/realm.json:ro
+      - ./keycloak/themes/petite-maison:/opt/keycloak/themes/petite-maison:ro
+      - keycloak_data:/opt/keycloak/data
+  gateway:
+    image: nginx:alpine
+    ports:
+      - "127.0.0.1:8443:8443"
+    volumes:
+      - ./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./gateway/local-docs.conf:/etc/nginx/local-routes/docs.conf:ro
+      - ./certs:/etc/nginx/tls:ro
+    depends_on:
+      - frontend
+      - catalogue
+      - backend
+      - keycloak
 volumes:
   postgres_data:
+  keycloak_data:
+  rabbitmq_data:
+  notification_data:
+  prometheus_data:
+  grafana_data:
+
+networks:
+  commerce-data:
+    internal: true
+  events:
+    internal: true
