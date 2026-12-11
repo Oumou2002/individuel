@@ -1,41 +1,52 @@
-# Architecture, qualité et sécurité
+# Architecture et cycle DevSecOps
 ```mermaid
 flowchart TD
- U[Navigateur React] -->|HTTPS| G[Nginx TLS]
- G --> F[Frontend statique]
- G -->|API| A[FastAPI]
- G -->|OIDC PKCE| K[Keycloak]
- A -->|JWKS et JWT| K
- A -->|SQL paramétré| D[(PostgreSQL)]
- A --> L[Logs JSON stdout]
+ U[Navigateur] -->|HTTPS| G[Gateway Nginx]
+ G --> F[React]
+ G --> C[Catalogue]
+ G --> B[Commerce]
+ G --> K[Keycloak]
+ B -->|JWT / JWKS| K
+ C -->|REST inventaire| B
+ C --> E[(JSON éditorial)]
+ B --> D[(PostgreSQL / outbox)]
+ D --> R[Relais outbox]
+ R --> Q[RabbitMQ]
+ Q --> N[Notifications]
+ N --> S[(SQLite)]
+ B --> P[Prometheus]
+ C --> P
+ R --> P
+ N --> P
+ Q --> P
+ P --> V[Grafana / règles alertes]
 ```
-Architecture Compose locale; en cible Kubernetes, TLS ingress, secrets et stockage géré en Europe. Le manifeste fourni expérimente les composants web/API uniquement.
-## Cycle de vie DevSecOps
-Plan: backlog, classification des données et menaces; Code: petites MR, revue, secrets hors Git; Build: images minimales, dépendances; Test: unitaires, intégration PostgreSQL, SAST/SCA, scans images; Release: rapports, validation QA/RSSI, versionnement; Deploy: probes, rollout, rollback; Operate: logs, alertes et sauvegardes; Monitor: KPI, incidents et retour backlog.
+Décisions : frontières métier indépendantes, données privées; stock et commande restent dans une transaction Commerce pour éviter une saga non nécessaire. REST synchrone et messages asynchrones. Les limites de résilience et de stockage sont documentées dans 13/14.
+## Cycle
+Plan: PO priorise US/KPI, RSSI analyse risques. Code: LD et DEV revues, tests, secrets hors Git. Build: OPS images séparées et npm ci. Test: QA tests unitaires/intégration/E2E, SAST/SCA, scans et Quality Gate. Release: contrôle des résultats, publication par SHA sur main. Deploy: bac à sable Compose et Minikube. Operate: probes, HPA, persistance, outbox. Monitor: Prometheus/Grafana, alertes et retour backlog. Chaque anomalie bloquante retourne en Code.
 ```mermaid
 flowchart TD
- A[Push / Pull Request] --> B[Unitaires Python]
- B --> C[Intégration PostgreSQL et couverture]
- A --> D[Build React et audit npm]
- C --> S[SonarCloud et Quality Gate]
- D --> S
- S --> H
- C --> E[SAST Bandit et pip-audit]
- D --> F[Build images]
- E --> F
- F --> G[Trivy HIGH CRITICAL]
- G --> H{Contrôles réussis ?}
- H -->|Oui| I[Validation puis déploiement manuel]
- H -->|Non| J[Correction et nouvelle MR]
- I --> K[Logs et tests de charge]
- K --> A
+ A[Push / PR] --> B[Pytest 3 services / PostgreSQL]
+ A --> C[Vitest / build React]
+ A --> D[Bandit SCA secrets]
+ A --> E[4 images et Trivy]
+ A --> I[Audit 6 images infrastructure]
+ B --> S[SonarCloud]
+ C --> S
+ B --> P[Compose / Playwright / RabbitMQ / axe]
+ C --> P
+ E --> K[Minikube / HPA / JMeter / métriques]
+ B --> K
+ C --> K
+ S --> H{Contrôles réussis}
+ P --> H
+ K --> H
+ D --> H
+ E --> H
+ I --> H
+ H -->|Oui sur main| R[GHCR tags SHA]
+ H -->|Non| T[Remédier / relancer]
 ```
-## Politique de tests
-Unitaires: quantité et calcul décimal; intégration: catalogue/SQL, persistance, isolation, refus des entrées invalides. Les tests injectent un sujet et ne prouvent pas l'intégration Keycloak réelle: démontrer aussi connexion, expiration, utilisateur A/B, absence de token et audience incorrecte. Tests d'accessibilité manuels clavier, labels, contrastes et audit automatisé. Test de charge catalogue avec JMeter, montée 10/25/50/100 usagers, relever p95, débit et erreurs. SonarCloud analyse la duplication et la couverture importée; quality gate à paramétrer.
-## Clean Code
-KISS: monolithe FastAPI modulaire, pas de microservices prématurés. DRY: connect() et request() partagés. SRP: auth, accès DB, modèle panier, routes et composants séparés. OCP, LSP, ISP, DIP: objectifs d'évolution; ne pas prétendre démontrer LSP sans familles d'implémentations; FastAPI Depends permet injection du principal et tests. Ajouter interface de repository uniquement si utile.
-## Politique de sécurité
-Inventorier frontend, API, DB, IAM, passerelle, CI, images et dépendances; responsables LD/OPS, revue RSSI. Moindre privilège, authentification centralisée, autorisation côté serveur par sujet; JWT court et validation signature, issuer, audience. TLS local auto-signé uniquement pour laboratoire; vrai certificat et renouvellement en production. Pas de tokens ni mots de passe dans logs. Données minimales, durée de conservation et droit de suppression à définir. Secrets hors Git. Scans et triage documenté, aucune dérogation implicite. Sauvegardes chiffrées et test de restauration à mettre en œuvre. Keycloak start-dev réservé au POC; MFA, protection brute force et configuration production à valider. RGAA: tester, ne pas annoncer conformité sans audit.
-
-## Extension commandes
-Transaction PostgreSQL atomique avec verrou par utilisateur et verrous de produits ordonnés. Le prix et le nom sont historisés; le stock est décrémenté seulement à la validation simulée. Autorisation RBAC `order-manager` vérifiée côté API pour les changements de statut. Voir docs/10-commandes.md.
+Audit infrastructure : inventaire non bloquant sur le nombre de CVE; exécution du scan exigée, triage humain avant production. Les scans applicatifs et secrets sont bloquants. Aucun résultat de scan ne signifie absence universelle de vulnérabilité.
+## Clean Code et tests
+Responsabilités métier séparées, DRY via connect/request, validation Pydantic, contraintes SQL, transactions et tests des erreurs. KISS : pas de Saga pour une transaction locale; outbox et déduplication pour effets asynchrones. Tests unitaires, intégration PostgreSQL, navigateur OIDC, panne broker et service, métriques, JMeter. Tests de contraste et clavier automatisés partiels, audit RGAA manuel restant. QA restitue les preuves, LD valide seuils, RSSI revoit risques.

@@ -26,3 +26,6 @@ CI : tests des trois services, audits SAST/SCA et scans des images développées
 ## Migration locale sans perte
 Ajouter à .env deux secrets distincts RABBITMQ_PASSWORD et GRAFANA_ADMIN_PASSWORD. Démarrer db puis appliquer database/outbox.sql sur le volume existant, ensuite docker compose up -d --build. Ne pas supprimer les volumes. Sur un volume neuf le script SQL est automatiquement appliqué.
 Grafana : http://localhost:3000 (admin / secret .env); RabbitMQ : http://localhost:15672 (shop / secret .env); Prometheus : http://localhost:9090. Ne pas publier ces interfaces sur Internet.
+
+## Consolidation 11 décembre
+Pool PostgreSQL 1–8 connexions par processus, quatre règles Prometheus (cible down, 5xx, p95 catalogue, erreurs outbox). Les règles sont consultables sur /alerts ou /rules; pas d'Alertmanager ni d'envoi d'alerte externe. Scans tiers et accessibilité axe sont ajoutés au workflow. Référence de validation du 10 décembre : docs/07-preuves-ci.md; nouveaux résultats à confirmer.

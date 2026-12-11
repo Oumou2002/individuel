@@ -78,3 +78,18 @@ gantt
  Etude diffusion Evil Ed :2027-10-01, 60d
  Recette et livraison :2027-12-01, 30d
 ```
+
+## Cartographie des compétences — hypothèses pour l'équipe fictive
+Échelle 1 découverte, 2 autonome avec accompagnement, 3 autonome, 4 référent. Niveaux initiaux hypothétiques, à confirmer par entretien et exercice; aucun niveau réel d'un salarié n'est affirmé.
+| Rôle | Domaine | Initial | Cible | Action et preuve |
+|---|---|---:|---:|---|
+| Lead | Architecture distribuée, revue qualité | 3 | 4 | ADR, revue PR, justification des frontières |
+| DEV frontend | React, tests, accessibilité | 2 | 3 | Atelier Vitest et axe, recette clavier |
+| DEV backend | Python, SQL, messagerie | 2 | 3 | Atelier transaction/outbox et test de panne |
+| DevOps | CI/CD, Kubernetes, observabilité | 2 | 3 | Déploiement Minikube, HPA et alertes |
+| QA | Automatisation et performance | 2 | 3 | Recette Playwright/JMeter, restitution p95 |
+| RSSI | IAM, scans et remédiation | 3 | 4 | Triage CVE et revue des droits |
+| PO | Backlog et acceptation | 3 | 3 | Validation des critères métier |
+Formation sur trois jours : J1 Git/tests/qualité, J2 OIDC/OWASP/outbox, J3 Kubernetes/RabbitMQ/monitoring. Évaluation initiale et finale par réalisation, objectif >=80 % au quiz et validation de la tâche pratique.
+## KPI de référence 10 décembre (run 48568075910)
+Couverture nouveau code 95,9 % (>=80 %); duplication 0 % (<=3 %); 0 constat HIGH/CRITICAL bloquant sur les 4 images développées au scan (pas sur toute l'infrastructure); p95 492 ms à 50 utilisateurs (<=500 ms). Le 11 décembre : pool SQL et contrôles supplémentaires, nouvelles mesures requises.

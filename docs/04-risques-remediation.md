@@ -33,3 +33,17 @@ Ne jamais présenter une cible comme un résultat. Après mesures, documenter é
 ### Justification Picomatch
 La capture SonarCloud affiche un risque ouvert de sévérité Info, dépendance transitive de développement, score historique 8,7 et mention withdrawn. L'avis GitHub GHSA-fc5q-39xc-vjpf indique explicitement son retrait car il ne s'agit pas d'un problème de sécurité; OSV confirme le retrait. La clôture motivée comme faux positif / avis retiré est proposée après validation par le responsable sécurité. Ne pas déclarer une correction de code qui n'a pas eu lieu et ne pas désactiver les règles de scan. Le statut SonarCloud n'a pas été modifié. Le périmètre des scanners et les risques futurs restent à surveiller.
 Sources : https://github.com/advisories/GHSA-fc5q-39xc-vjpf ; https://osv.dev/vulnerability/GHSA-fc5q-39xc-vjpf ; https://github.com/Oumou2002/individuel/actions/runs/46863182913 (consultés le 2 décembre 2026).
+
+## Mise à jour microservices — 11 décembre 2026
+Les tableaux initiaux ci-dessus sont historiques. Référence validée 8feef9e / 48568075910 : gate OK 95,9 %, 68 tests, 4 images applicatives scannées, 30/30 pendant reprise pod, 492 ms à 50 utilisateurs, 1691 ms et 0,07 % erreurs à 100. Panne RabbitMQ : quatre événements stockés sans doublon dans la recette. Voir docs/07-preuves-ci.md.
+| Risque résiduel | P x I (hypothèse) | Action, responsable et échéance | Vérification |
+|---|---:|---|---|
+| Saturation catalogue | 3x3=9 | P1 LD/OPS : pool borné 8 connexions par processus, avant gel POC | Rejouer même JMeter; ne pas inventer gain |
+| CVE infrastructure | 3x4=12 | P1 RSSI : scan 6 images avec digest et triage HIGH/CRITICAL, avant exposition | rapports par image; corriger ou accepter formellement |
+| Secrets accidentels | 2x4=8 | P1 OPS : scan Trivy secret bloquant et rapports expurgés | CI; rotation si détection |
+| Panne broker | 2x3=6 | Outbox + retry + DLQ + reçus idempotents déjà validés; OPS surveille alertes | rejeu panne, absence de doublons observés |
+| Accès interservice | 3x4=12 | P1 RSSI/OPS avant production : TLS interne, identités AMQP distinctes, NetworkPolicies vérifiées | test d'accès interdit |
+| Perte de données | 2x4=8 | P1 OPS : sauvegarde/restauration PostgreSQL et SQLite, broker HA avant production | exercice restauration |
+| Accessibilité | 3x3=9 | P1 QA : axe desktop/mobile et clavier, audit RGAA complet avant production | rapport JSON et grille manuelle |
+| Monitoring incomplet | 2x3=6 | P1 OPS : règles Prometheus ajoutées, destinataire Alertmanager, Loki et traces à décider avant production | alertes présentes, test réception futur |
+Les règles Prometheus sont configurées mais aucune notification d'astreinte n'est déployée. Le scan d'infrastructure est informatif pour le laboratoire, aucune dérogation production implicite. Ne pas présenter le projet comme homologué.

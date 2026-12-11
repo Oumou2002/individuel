@@ -15,8 +15,10 @@ def main():
             for path in ("/", "/boutique", "/produits/1", "/panier"):
                 page.goto("https://localhost:8443" + path)
                 expect(page.locator("main")).to_be_visible()
-                expect(page.get_by_role("button", name="Connexion", exact=True)).to_be_enabled(timeout=30000)
+                expect(page.locator("header").get_by_role("button", name="Connexion", exact=True)).to_be_enabled(timeout=30000)
                 expect(page.get_by_role("heading", level=1)).to_be_visible()
+                if path in ("/", "/boutique"):
+                    expect(page.locator(".product-card").first).to_be_visible()
                 if path == "/":
                     page.keyboard.press("Tab")
                     expect(page.get_by_role("link", name="Aller au contenu")).to_be_focused()

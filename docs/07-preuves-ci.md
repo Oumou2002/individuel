@@ -49,3 +49,19 @@ Source : https://github.com/Oumou2002/individuel/actions/runs/47311130597
 
 ## Verrouillage npm
 Le lockfile généré par le job frontend du run 47778527224 a été récupéré et intégré à Git. Docker et CI utilisent désormais npm ci sans fallback npm install. La revalidation de cette version est nécessaire.
+
+## Référence microservices validée — 10 décembre 2026
+Commit 8feef9e6ad72f4b07046ffa6674e24230efc73cc, PR #3, run [48568075910](https://github.com/Oumou2002/individuel/actions/runs/48568075910). Tous les jobs de validation réussis, release GHCR ignorée (PR).
+- 68 tests : Commerce 28 (96,36 % lignes), Catalogue 7 (100 %), Notifications 9 (98,63 %), React 24 (97,67 % lignes). 3 intégrations PostgreSQL.
+- SonarCloud nouveau code : couverture 95,9 %, duplication 0 %, notes fiabilité/sécurité/maintenabilité A; condition hotspots revus 100 %. Gate OK.
+- Quatre images applicatives : Trivy HIGH/CRITICAL bloquant réussi; audits Python, npm et Bandit réussis.
+- Recette Playwright : authentification réelle, checkout pendant arrêt RabbitMQ, isolation client, transitions et mobile; après reprise, quatre événements distincts persistés une fois dans les reçus de simulation; cibles Prometheus et huit panneaux Grafana vérifiés. Arrêt/reprise Catalogue testé; Commerce reste accessible.
+- Kubernetes : événement synthétique DB/outbox/AMQP/reçu, collecte métriques, 30/30 HTTP 200 pendant suppression d'un pod Commerce.
+| Utilisateurs | Requêtes | p95 ms | Erreurs % | req/s |
+|---:|---:|---:|---:|---:|
+| 10 | 3948 | 60 | 0 | 32,99 |
+| 25 | 8572 | 157 | 0 | 71,55 |
+| 50 | 11055 | 492 | 0 | 92,23 |
+| 100 | 10536 | 1691 | 0,07 | 87,58 |
+Objectif p95 <=500 ms à 50 utilisateurs atteint de justesse, erreurs <1 %. Mesures du GET catalogue seulement, laboratoire 3 CPU/5120 MiB mono-nœud. Comparaison au monolithe (2 CPU/4096 MiB) indicative, pas de benchmark contrôlé.
+La consolidation du 11 décembre (pool PostgreSQL, alertes, scans infrastructure/secrets, audit axe) nécessite un nouveau run. Ne pas attribuer les résultats ci-dessus à cette candidate.

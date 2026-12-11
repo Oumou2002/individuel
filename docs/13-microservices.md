@@ -29,3 +29,6 @@ Stock, panier et commandes restent dans le même bounded context transactionnel.
 - Les mesures du monolithe sont une référence avant migration, pas des résultats microservices. Les nouveaux tests doivent être terminés avant la fusion; relever latence, débit, erreurs et HPA de chaque service.
 ## Limites
 Pas de bus de messages, de saga, de base Catalogue mutable, ni de production multi-nœuds. Pas de preuve de performance de la candidate avant le résultat du pipeline. Les rapports et supports doivent être actualisés après validation.
+
+## Évolution validée
+Le service Notifications, RabbitMQ, outbox et Grafana sont décrits dans docs/14-events-monitoring.md. Le run 48568075910 du 10 décembre a validé cette architecture distribuée. Les ajouts du 11 décembre restent à revalider. Voir docs/07-preuves-ci.md.
