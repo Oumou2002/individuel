@@ -40,7 +40,7 @@ kubectl -n "$ns" create configmap keycloak-realm --from-file=realm.json=keycloak
 kubectl -n "$ns" create configmap keycloak-theme --from-file=theme.properties=keycloak/themes/petite-maison/login/theme.properties --from-file=petite-maison.css=keycloak/themes/petite-maison/login/resources/css/petite-maison.css
 kubectl -n "$ns" create configmap gateway-conf --from-file=default.conf=gateway/nginx.conf
 kubectl -n "$ns" create configmap rabbitmq-plugins --from-file=enabled_plugins=monitoring/rabbitmq-plugins
-kubectl -n "$ns" create configmap prometheus-config --from-file=prometheus.yml=monitoring/prometheus-k8s.yml
+kubectl -n "$ns" create configmap prometheus-config --from-file=prometheus.yml=monitoring/prometheus-k8s.yml --from-file=alerts.yml=monitoring/alerts.yml
 kubectl -n "$ns" create configmap grafana-datasource --from-file=prometheus.yml=monitoring/grafana/provisioning/datasources/prometheus.yml
 kubectl -n "$ns" create configmap grafana-provider --from-file=shop.yml=monitoring/grafana/provisioning/dashboards/shop.yml
 kubectl -n "$ns" create configmap grafana-dashboard --from-file=shop.json=monitoring/grafana/dashboards/shop.json
